@@ -224,3 +224,33 @@ export const TypesEditor = ({ data }: { data: tKnitpick }) => {
         </div>
     );
 };
+
+const readViewport = (): string => {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+    document.body.appendChild(probe);
+    const style = getComputedStyle(probe);
+    const insets = [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].join(' / ');
+    probe.remove();
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+    return [
+        `window ${window.innerWidth} × ${window.innerHeight}`,
+        `visual ${Math.round(window.visualViewport?.width ?? 0)} × ${Math.round(window.visualViewport?.height ?? 0)}`,
+        `screen ${screen.width} × ${screen.height} @${window.devicePixelRatio}x`,
+        `insets (top / right / bottom / left) ${insets}`,
+        `home screen app: ${standalone ? 'yes' : 'no'}`,
+    ].join('\n');
+};
+
+/** The numbers of the screen, for when a phone shows the page too small or too big */
+export const ViewportInfo = () => {
+    const [text, setText] = useState(readViewport);
+
+    useEffect(() => {
+        const update = () => setText(readViewport());
+        window.addEventListener('resize', update);
+        return () => window.removeEventListener('resize', update);
+    }, []);
+
+    return <pre className='diagnostics'>{text}</pre>;
+};

@@ -586,7 +586,7 @@ body.light-mode {
 .dock {
     position: fixed;
     left: 50%;
-    bottom: calc(10px + env(safe-area-inset-bottom));
+    bottom: max(6px, calc(env(safe-area-inset-bottom) - 18px));
     z-index: 50;
 
     width: min(440px, calc(100% - 20px));
@@ -619,7 +619,7 @@ body.light-mode {
 
         padding: 6px 8px;
 
-        border-radius: 30px;
+        border-radius: 22px;
     }
 
     &__item {
@@ -635,7 +635,7 @@ body.light-mode {
 
         background: none;
         border: 0;
-        border-radius: 18px;
+        border-radius: 15px;
         color: var(--text-secondary);
         cursor: pointer;
         font: inherit;
@@ -674,6 +674,9 @@ body.light-mode {
         color: #fff;
         cursor: pointer;
         touch-action: manipulation;
+        -webkit-touch-callout: none;
+        user-select: none;
+        -webkit-user-select: none;
         transition: transform 0.12s;
         -webkit-tap-highlight-color: transparent;
 
@@ -690,7 +693,7 @@ body.light-mode {
 
         padding: 12px;
 
-        border-radius: 26px;
+        border-radius: 20px;
         opacity: 0;
         pointer-events: none;
         transform: translateY(14px) scale(0.96);
@@ -714,6 +717,83 @@ body.light-mode {
         opacity: 1;
         pointer-events: auto;
         transform: none;
+    }
+
+    // Opened by holding the camera button
+    &__modes {
+        position: absolute;
+        right: 0;
+        bottom: calc(100% + 10px);
+        left: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+
+        padding: 8px;
+
+        background: var(--glass);
+        border: 1px solid var(--glass-edge);
+        border-radius: 20px;
+        box-shadow: var(--shadow);
+        -webkit-backdrop-filter: blur(24px) saturate(1.6);
+        backdrop-filter: blur(24px) saturate(1.6);
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(14px) scale(0.96);
+        transform-origin: bottom center;
+        transition:
+            opacity 0.2s,
+            transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+
+    &.is-modes &__modes {
+        opacity: 1;
+        pointer-events: auto;
+        transform: none;
+    }
+
+    &__mode {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+
+        min-height: 56px;
+        padding: 8px 12px;
+
+        background: none;
+        border: 0;
+        border-radius: 14px;
+        color: var(--text-primary);
+        cursor: pointer;
+        font: inherit;
+        text-align: left;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+
+        svg {
+            color: var(--accent);
+            flex: none;
+        }
+
+        span {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+        }
+
+        b {
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        small {
+            color: var(--text-secondary);
+            font-size: 12.5px;
+        }
+
+        &:active {
+            background: var(--bg-tertiary, rgba(127, 127, 127, 0.18));
+        }
     }
 
     &__grid {
@@ -889,6 +969,73 @@ body.light-mode {
         }
     }
 
+    // The mode and the lens, above the shutter
+    &__controls {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        flex-direction: column;
+        gap: 10px;
+
+        margin-top: auto;
+    }
+
+    &__modes {
+        display: flex;
+        gap: 2px;
+
+        padding: 3px;
+
+        background: rgba(0, 0, 0, 0.5);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 99px;
+        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(14px);
+    }
+
+    &__mode,
+    &__lens {
+        background: none;
+        border: 0;
+        color: rgba(255, 255, 255, 0.85);
+        cursor: pointer;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    &__mode {
+        min-height: 36px;
+        padding: 0 14px;
+
+        border-radius: 99px;
+
+        &.is-on {
+            background: #fff;
+            color: #000;
+        }
+    }
+
+    &__lens {
+        min-height: 32px;
+        padding: 0 14px;
+
+        background: rgba(0, 0, 0, 0.5);
+        border-radius: 99px;
+        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(14px);
+        font-size: 12.5px;
+
+        small {
+            margin-left: 6px;
+
+            opacity: 0.65;
+        }
+    }
+
     &__bar {
         padding: 18px calc(20px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
 
@@ -899,9 +1046,13 @@ body.light-mode {
         }
     }
 
-    // The bottom stack: saved pieces above the shutter, both over the picture
+    // The bottom stack: saved pieces above the mode, both over the picture
     > .camera__shots {
         margin-top: auto;
+    }
+
+    > .camera__shots + .camera__controls {
+        margin-top: 0;
     }
 
     &__shutter {

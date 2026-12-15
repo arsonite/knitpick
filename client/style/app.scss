@@ -17,7 +17,7 @@
 
 // The dock floats over the bottom of the page: the page has room under its content, so the last row is never hidden by it
 :root {
-    --dock-clearance: calc(96px + env(safe-area-inset-bottom));
+    --dock-clearance: calc(88px + env(safe-area-inset-bottom));
 }
 
 .app {
@@ -35,6 +35,25 @@
         @media (min-width: 768px) {
             padding: 28px 28px var(--dock-clearance);
         }
+    }
+}
+
+// iOS 26 blurs the top of a home screen app unless a full-width, opaque, fixed element sits there (a backdrop-filter one does
+// not count): this one is what it looks at
+.statusbar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 40;
+
+    height: max(12px, env(safe-area-inset-top));
+
+    background: var(--bg-primary);
+    pointer-events: none;
+
+    @media (min-width: 768px) {
+        display: none;
     }
 }
 

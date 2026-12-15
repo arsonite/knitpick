@@ -26,7 +26,7 @@ import { navigate, useRoute } from '@teatype/hooks/useRoute';
 import { CameraSheet } from '@/components/CameraSheet';
 import { ClothingEditor } from '@/components/ClothingEditor';
 import { Dock } from '@/components/Dock';
-import type { tTarget, tView } from '@/components/Dock';
+import type { tCameraMode, tTarget, tView } from '@/components/Dock';
 import { OutfitsView } from '@/components/OutfitsView';
 import { ScanView } from '@/components/ScanView';
 import { SettingsView } from '@/components/SettingsView';
@@ -40,6 +40,7 @@ import { ConfirmProvider } from '@/ui/Sheet';
 import { STORED_KEYS, useKnitpick } from '@/hooks/useKnitpick';
 import type { tStored } from '@/hooks/useKnitpick';
 import { useSettings } from '@/hooks/useSettings';
+import type { iChoice } from '@/hooks/useCamera';
 
 // Utility
 import { localStore } from '@/sync';
@@ -50,6 +51,8 @@ import type { iClothing } from '@/types';
 const VIEWS: tView[] = ['today', 'wardrobe', 'outfits', 'log', 'stats', 'scan'];
 
 const viewOf = (name: string | undefined): tView => VIEWS.find((view) => view === name) ?? 'today';
+
+const modeOf = (name: string | null): tCameraMode => (name === 'log' || name === 'scan' ? name : 'piece');
 
 const Knitpick = ({ stored }: { stored: tStored }) => {
     const toast = useTeaToast('top-center');
@@ -75,7 +78,18 @@ const Knitpick = ({ stored }: { stored: tStored }) => {
             route.go([target]);
         }
     };
-    const openCamera = () => route.go(['camera'], { from: settingsOpen ? 'today' : route.path.join('/') });
+    const mode = modeOf(route.params.get('mode'));
+    const openCamera = (next: tCameraMode = 'piece') => route.go(['camera'], { from: settingsOpen ? 'today' : route.path.join('/'), mode: next === 'piece' ? undefined : next });
+    const changeMode = (next: tCameraMode) => route.go(['camera'], { from: from ?? undefined, mode: next === 'piece' ? undefined : next });
+    // A picture of the scan mode of the camera, taken over by the scan page
+    const [incoming, setIncoming] = useState<Blob | null>(null);
+    const chooseCamera = useCallback(
+        (choice: iChoice) => {
+            change('cameraFacing', choice.facing);
+            change('cameraId', choice.id);
+        },
+        [change],
+    );
 
     // Escape closes the settings, like the back button
     useEffect(() => {
@@ -91,6 +105,7 @@ const Knitpick = ({ stored }: { stored: tStored }) => {
 
     return (
         <div className='app'>
+            <div className='statusbar' aria-hidden='true' />
             <main>
                 {data.load === 'loading' && !settingsOpen && <div className='empty'>Loading…</div>}
                 {settingsOpen && <SettingsView data={data} settings={settings} toast={toast} onApply={apply} onChange={change} onClose={goBack} />}
@@ -101,14 +116,29 @@ const Knitpick = ({ stored }: { stored: tStored }) => {
                         {view === 'outfits' && <OutfitsView data={data} settings={settings} />}
                         {view === 'log' && <WearView data={data} settings={settings} />}
                         {view === 'stats' && <StatsView data={data} />}
-                        {view === 'scan' && <ScanView data={data} settings={settings} onChange={change} />}
+                        {view === 'scan' && <ScanView data={data} settings={settings} incoming={incoming} onChange={change} onTaken={() => setIncoming(null)} />}
                     </>
                 )}
             </main>
 
             <Dock current={settingsOpen ? 'settings' : view} sync={data.sync} onCamera={openCamera} onGo={go} />
 
-            {cameraOpen && ready && <CameraSheet data={data} settings={settings} onClose={goBack} onEdit={setEditing} onFacing={(facing) => change('cameraFacing', facing)} />}
+            {cameraOpen && ready && (
+                <CameraSheet
+                    data={data}
+                    settings={settings}
+                    mode={mode}
+                    onChoose={chooseCamera}
+                    onClose={goBack}
+                    onEdit={setEditing}
+                    onLog={(id) => navigate(['log'], { edit: id })}
+                    onMode={changeMode}
+                    onScan={(picture) => {
+                        setIncoming(picture);
+                        navigate(['scan']);
+                    }}
+                />
+            )}
             {editing && <ClothingEditor clothing={editing} data={data} settings={settings} onClose={() => setEditing(null)} />}
 
             <TeaToastContainer toasts={toast.toasts} onRemove={toast.removeToast} position={toast.position} />

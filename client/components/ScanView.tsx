@@ -16,7 +16,7 @@
  */
 
 // React imports
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // Components
 import { CameraSheet } from '@/components/CameraSheet';
@@ -55,11 +55,14 @@ const SIMILAR = 0.8; // Cosine of CLIP vectors: above it two pictures show about
 interface iScanViewProps {
     data: tKnitpick;
     settings: iSettings;
+    /** A picture the camera took for a scan, looked at once */
+    incoming?: Blob | null;
     onChange: <K extends keyof iSettings>(key: K, value: iSettings[K]) => void;
+    onTaken?: () => void;
 }
 
 /** In a shop: a photo of a piece tells what you already own that looks like it and what you own to wear it with */
-export const ScanView = ({ data, onChange, settings }: iScanViewProps) => {
+export const ScanView = ({ data, incoming, onChange, onTaken, settings }: iScanViewProps) => {
     const file = useRef<HTMLInputElement>(null);
     const [shooting, setShooting] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -121,6 +124,16 @@ export const ScanView = ({ data, onChange, settings }: iScanViewProps) => {
         }
     };
 
+    // A picture taken with the camera in the scan mode: it is looked at as soon as the page is there
+    useEffect(() => {
+        if (incoming) {
+            onTaken?.();
+            void run(incoming);
+        }
+        // Only for a new picture
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [incoming]);
+
     const lookUp = async () => {
         if (!scan) {
             return;
@@ -169,7 +182,16 @@ export const ScanView = ({ data, onChange, settings }: iScanViewProps) => {
                 />
             </div>
             {shooting && (
-                <CameraSheet data={data} settings={settings} onClose={() => setShooting(false)} onFacing={(facing) => onChange('cameraFacing', facing)} onShot={(picture) => void run(picture)} />
+                <CameraSheet
+                    data={data}
+                    settings={settings}
+                    onChoose={(choice) => {
+                        onChange('cameraFacing', choice.facing);
+                        onChange('cameraId', choice.id);
+                    }}
+                    onClose={() => setShooting(false)}
+                    onShot={(picture) => void run(picture)}
+                />
             )}
             {status && <p className='muted'>{status}</p>}
 

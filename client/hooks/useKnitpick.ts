@@ -260,6 +260,21 @@ const useKnitpick = ({ error: toastError, info, success }: iUseTeaToastReturn, s
         [advance, logs, wearItems],
     );
 
+    /** Changes what an entry of the log says: its pieces are replaced, only the new ones move a state on */
+    const editWear = useCallback(
+        (id: string, wear: iWear, moveOn: boolean) => {
+            const before = wearItems.current().filter((item) => item.log === id);
+            logs.patch(id, { date: wear.date, notes: wear.notes ?? '', outfit: wear.outfit ?? '', photo: wear.photo ?? '', weather: wear.weather ?? '' });
+            wearItems.remove(before.map((item) => item.id));
+            const added = [...new Set(wear.clothes)];
+            wearItems.addMany(added.map((clothing) => ({ clothing, log: id })));
+            if (moveOn) {
+                advance(added.filter((clothing) => !before.some((item) => item.clothing === clothing)));
+            }
+        },
+        [advance, logs, wearItems],
+    );
+
     const removeLog = useCallback(
         (id: string) => {
             wearItems.remove(wearItems.current().filter((item) => item.log === id).map((item) => item.id));
@@ -316,6 +331,7 @@ const useKnitpick = ({ error: toastError, info, success }: iUseTeaToastReturn, s
         categoryList,
         clothes,
         clothingById,
+        editWear,
         importTables,
         info,
         load,

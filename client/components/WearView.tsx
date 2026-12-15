@@ -18,6 +18,9 @@
 // React imports
 import { useMemo, useRef, useState } from 'react';
 
+// TeaType
+import { useParam } from '@teatype/hooks/useRoute';
+
 // Components
 import { Icon } from '@/components/Icon';
 import { Thumb } from '@/components/Thumb';
@@ -42,17 +45,19 @@ interface iWearViewProps {
 }
 
 interface iEditorProps extends iWearViewProps {
+    /** An entry that is changed, a new one when there is none */
+    log?: iWearLog;
     onClose: () => void;
 }
 
-const WearEditor = ({ data, onClose, settings }: iEditorProps) => {
+const WearEditor = ({ data, log, onClose, settings }: iEditorProps) => {
     const { weather } = useWeather(settings.place);
     const file = useRef<HTMLInputElement>(null);
-    const [date, setDate] = useState(today());
-    const [outfit, setOutfit] = useState('');
-    const [picked, setPicked] = useState<string[]>([]);
-    const [notes, setNotes] = useState('');
-    const [photo, setPhoto] = useState('');
+    const [date, setDate] = useState(log?.date ?? today());
+    const [outfit, setOutfit] = useState(log?.outfit ?? '');
+    const [picked, setPicked] = useState<string[]>(() => (log ? data.wearItems.rows.filter((item) => item.log === log.id).map((item) => item.clothing) : []));
+    const [notes, setNotes] = useState(log?.notes ?? '');
+    const [photo, setPhoto] = useState(log?.photo ?? '');
     const [query, setQuery] = useState('');
 
     const pieces = useMemo(() => {
@@ -75,11 +80,13 @@ const WearEditor = ({ data, onClose, settings }: iEditorProps) => {
     };
 
     const save = () => {
-        data.logWear(
-            // The weather of now is only a fit for today
-            { clothes: picked, date, notes, outfit: outfit || undefined, photo, weather: date === today() && weather ? weatherLine(weather, settings.fahrenheit) : '' },
-            settings.advanceState && date === today(),
-        );
+        // The weather of now is only a fit for today
+        const wear = { clothes: picked, date, notes, outfit: outfit || undefined, photo, weather: date === today() && weather ? weatherLine(weather, settings.fahrenheit) : '' };
+        if (log) {
+            data.editWear(log.id, { ...wear, weather: log.weather || wear.weather }, settings.advanceState && date === today());
+        } else {
+            data.logWear(wear, settings.advanceState && date === today());
+        }
         data.success('Logged');
         onClose();
     };
@@ -87,7 +94,7 @@ const WearEditor = ({ data, onClose, settings }: iEditorProps) => {
     return (
         <Sheet
             full
-            title='Log what you wore'
+            title={log ? 'Change the entry' : 'Log what you wore'}
             onClose={onClose}
             footer={
                 <>
@@ -157,6 +164,9 @@ export const WearView = ({ data, settings }: iWearViewProps) => {
     const confirm = useConfirm();
     const [adding, setAdding] = useState(false);
     const [open, setOpen] = useState<string | null>(null);
+    // ?edit=<id>: a picture of the outfit taken with the camera is saved at once, its pieces are added here
+    const [editId, setEditId] = useParam('edit');
+    const editing = editId ? data.logs.rows.find((log) => log.id === editId) : undefined;
 
     const days = useMemo(() => {
         const byDay = new Map<string, iWearLog[]>();
@@ -206,12 +216,14 @@ export const WearView = ({ data, settings }: iWearViewProps) => {
                             <div key={log.id} className='entry'>
                                 <button className='entry__head' onClick={() => setOpen(open === log.id ? null : log.id)}>
                                     <span className='entry__strip'>
+                                        {!clothes.length && log.photo && <Thumb image={log.photo} name='Outfit' />}
                                         {clothes.slice(0, 6).map((clothing, index) => (
                                             <Thumb key={clothing?.id ?? index} image={clothing?.thumbnail} name={clothing?.name} />
                                         ))}
                                     </span>
                                     <span className='entry__text'>
-                                        <strong>{outfit?.name ?? `${clothes.length} piece${clothes.length === 1 ? '' : 's'}`}</strong>
+                                        <strong>{outfit?.name ?? (clothes.length ? `${clothes.length} piece${clothes.length === 1 ? '' : 's'}` : log.photo ? 'Outfit photo' : 'No pieces')}</strong>
+                                        {!clothes.length && log.photo && <span className='muted'>Open it to add the pieces</span>}
                                         {log.weather && <span className='muted'>{log.weather}</span>}
                                     </span>
                                 </button>
@@ -224,9 +236,14 @@ export const WearView = ({ data, settings }: iWearViewProps) => {
                                         </ul>
                                         {log.notes && <p>{log.notes}</p>}
                                         {log.photo && <img className='entry__photo' src={fileUrl(log.photo)} alt='Outfit' loading='lazy' />}
-                                        <Button size='small' theme='danger' onClick={() => void remove(log.id)}>
-                                            Delete
-                                        </Button>
+                                        <div className='entry__actions'>
+                                            <Button size='small' onClick={() => setEditId(log.id)}>
+                                                Change
+                                            </Button>
+                                            <Button size='small' theme='danger' onClick={() => void remove(log.id)}>
+                                                Delete
+                                            </Button>
+                                        </div>
                                     </div>
                                 )}
                             </div>
@@ -236,6 +253,7 @@ export const WearView = ({ data, settings }: iWearViewProps) => {
             ))}
 
             {adding && <WearEditor data={data} settings={settings} onClose={() => setAdding(false)} />}
+            {editing && <WearEditor key={editing.id} data={data} log={editing} settings={settings} onClose={() => setEditId('')} />}
         </div>
     );
 };

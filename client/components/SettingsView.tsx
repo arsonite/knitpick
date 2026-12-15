@@ -24,7 +24,7 @@ import { downloadFile, pickTextFile } from '@teatype/toolkit/file';
 
 // Components
 import { Icon } from '@/components/Icon';
-import { KeyField, PlaceField, TypesEditor } from '@/components/SettingsParts';
+import { KeyField, PlaceField, TypesEditor, ViewportInfo } from '@/components/SettingsParts';
 import { Button } from '@/ui/Button';
 import { Segmented, Switch } from '@/ui/Field';
 import { Group, Row } from '@/ui/Settings';
@@ -208,7 +208,7 @@ export const SettingsView = ({ data, onApply, onChange, onClose, settings, toast
             {category === 'smart' && (
                 <>
                     <Group title='Camera'>
-                        <Row label='Starts with' description='The camera that opens first. Switch it in the camera, the last one is kept.'>
+                        <Row label='Starts with' description='The camera that opens first. Go through the cameras of the phone in the camera, the last one used is kept.'>
                             <Segmented
                                 label='Camera'
                                 value={settings.cameraFacing}
@@ -216,7 +216,10 @@ export const SettingsView = ({ data, onApply, onChange, onClose, settings, toast
                                     { label: 'Back', value: 'environment' },
                                     { label: 'Front', value: 'user' },
                                 ]}
-                                onChange={(value) => onChange('cameraFacing', value)}
+                                onChange={(value) => {
+                                    onChange('cameraFacing', value);
+                                    onChange('cameraId', '');
+                                }}
                             />
                         </Row>
                     </Group>
@@ -283,6 +286,9 @@ export const SettingsView = ({ data, onApply, onChange, onClose, settings, toast
                         <Row label='Wardrobe, outfits and log' description='A file of an export. What is here already (same id) is skipped, types and care states with the name of one here are not added twice.'>
                             <Button onClick={() => void importData()}>Import</Button>
                         </Row>
+                    </Group>
+                    <Group title='This screen' description='What the browser reports, useful when the page does not fill the screen of a phone.'>
+                        <ViewportInfo />
                     </Group>
                 </>
             )}

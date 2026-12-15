@@ -38,6 +38,8 @@ interface iSettings {
     analyze: boolean;
     /** Which camera the camera starts with, the last one used */
     cameraFacing: 'environment' | 'user';
+    /** The exact camera of the device (the ultra wide, say), empty when only the side is known */
+    cameraId: string;
     /** Sizes below XS and above XXL are offered in the size list */
     extraSizes: boolean;
     fahrenheit: boolean;
@@ -52,6 +54,7 @@ const DEFAULTS: iSettings = {
     advanceState: true,
     analyze: true,
     cameraFacing: 'environment',
+    cameraId: '',
     extraSizes: false,
     fahrenheit: false,
     lightMode: false,
@@ -71,6 +74,7 @@ const sanitize = (stored: Partial<iSettings>): iSettings => ({
     advanceState: stored.advanceState ?? DEFAULTS.advanceState,
     analyze: stored.analyze ?? DEFAULTS.analyze,
     cameraFacing: stored.cameraFacing === 'user' ? 'user' : 'environment',
+    cameraId: typeof stored.cameraId === 'string' ? stored.cameraId : '',
     extraSizes: stored.extraSizes ?? DEFAULTS.extraSizes,
     fahrenheit: stored.fahrenheit ?? DEFAULTS.fahrenheit,
     lightMode: stored.lightMode ?? DEFAULTS.lightMode,

@@ -441,6 +441,11 @@
         }
     }
 
+    &__actions {
+        display: flex;
+        gap: 8px;
+    }
+
     &__photo {
         border-radius: var(--radius-md);
         max-height: 280px;
@@ -627,6 +632,17 @@
         font-size: 13px;
         margin: 8px 0 0;
     }
+}
+
+.diagnostics {
+    margin: 0;
+    padding: 12px 14px;
+
+    background: var(--bg-tertiary);
+    border-radius: var(--radius-md);
+    color: var(--text-secondary);
+    font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: pre-wrap;
 }
 
 .setting-row {

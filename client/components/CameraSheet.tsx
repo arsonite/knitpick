@@ -1,5 +1,6 @@
-// The camera, one tap away: the picture is saved as a piece the moment it is taken and CLIP looks at it in the background,
-// while the camera stays open for the next one. With `onShot` it only hands the picture over (the scan, the picture of a piece).
+// The camera, one tap away: the picture is saved the moment it is taken, and the camera stays open for the next one. What it is saved
+// as depends on the mode: a piece (CLIP looks at it in the background), an outfit of the day, or a scan that goes to the scan page.
+// With `onShot` it only hands the picture over (the scan page, the picture of a piece).
 
 // React imports
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -8,21 +9,25 @@ import { createPortal } from 'react-dom';
 // Components
 import { Icon } from '@/components/Icon';
 import { Thumb } from '@/components/Thumb';
+import type { tCameraMode } from '@/components/Dock';
 import { Button } from '@/ui/Button';
 import { isTopLayer } from '@/ui/Sheet';
 
 // Hooks
 import { useCamera } from '@/hooks/useCamera';
-import type { tFacing } from '@/hooks/useCamera';
+import type { iChoice } from '@/hooks/useCamera';
 import type { tKnitpick } from '@/hooks/useKnitpick';
 import type { iSettings } from '@/hooks/useSettings';
+import { useWeather } from '@/hooks/useWeather';
 
 // Utility
 import { analyzePicture, mergeTags } from '@/tools/analyze';
 import type { iAnalysis } from '@/tools/analyze';
 import { warmUp } from '@/tools/clip';
 import { dominantColor } from '@/tools/color';
+import { today } from '@/tools/dates';
 import { makePictures } from '@/tools/files';
+import { weatherLine } from '@/tools/weather';
 
 // Types
 import type { iClothing } from '@/types';
@@ -30,12 +35,19 @@ import type { iClothing } from '@/types';
 interface iCameraSheetProps {
     data: tKnitpick;
     settings: iSettings;
+    /** What the pictures are for, the piece when there is none */
+    mode?: tCameraMode;
     /** Only takes the picture and hands it over, nothing is saved */
     onShot?: (picture: Blob) => void;
     onClose: () => void;
     /** A saved piece was tapped */
     onEdit?: (piece: iClothing) => void;
-    onFacing?: (facing: tFacing) => void;
+    /** An outfit of the day was tapped, to add its pieces */
+    onLog?: (id: string) => void;
+    onMode?: (mode: tCameraMode) => void;
+    /** The picture of a scan: the scan page takes it from here */
+    onScan?: (picture: Blob) => void;
+    onChoose?: (choice: iChoice) => void;
 }
 
 type tStatus = 'analyzing' | 'done' | 'failed' | 'plain' | 'queued';
@@ -43,6 +55,7 @@ type tStatus = 'analyzing' | 'done' | 'failed' | 'plain' | 'queued';
 interface iShot {
     found: iAnalysis['found'];
     id: string;
+    kind: 'log' | 'piece';
     status: tStatus;
 }
 
@@ -56,8 +69,11 @@ const CAPTION: Record<tStatus, string> = {
     queued: 'Waiting …',
 };
 
-export const CameraSheet = ({ data, onClose, onEdit, onFacing, onShot, settings }: iCameraSheetProps) => {
-    const camera = useCamera(settings.cameraFacing, onFacing);
+const MODE_LABEL: Record<tCameraMode, string> = { log: 'Outfit', piece: 'Piece', scan: 'Scan' };
+
+export const CameraSheet = ({ data, mode = 'piece', onChoose, onClose, onEdit, onLog, onMode, onScan, onShot, settings }: iCameraSheetProps) => {
+    const camera = useCamera(settings.cameraId, settings.cameraFacing, onChoose);
+    const { weather } = useWeather(settings.place);
     const root = useRef<HTMLDivElement>(null);
     const gallery = useRef<HTMLInputElement>(null);
     const native = useRef<HTMLInputElement>(null);
@@ -66,7 +82,8 @@ export const CameraSheet = ({ data, onClose, onEdit, onFacing, onShot, settings 
     const [shots, setShots] = useState<iShot[]>([]);
     const [flash, setFlash] = useState(0);
     const [model, setModel] = useState<number | null>(null);
-    const saving = !onShot && settings.analyze;
+    const saving = !onShot && settings.analyze && mode !== 'log';
+    const modes: tCameraMode[] = onShot ? [] : ['piece', 'log', 'scan'];
 
     const { onError } = data;
 
@@ -112,12 +129,21 @@ export const CameraSheet = ({ data, onClose, onEdit, onFacing, onShot, settings 
         [data, onError, update],
     );
 
+    const saveLog = useCallback(
+        async (picture: Blob) => {
+            const { image } = await makePictures(picture);
+            const log = data.logWear({ clothes: [], date: today(), photo: image, weather: weather ? weatherLine(weather, settings.fahrenheit) : '' }, false);
+            setShots((list) => [{ found: [], id: log.id, kind: 'log' as const, status: 'plain' as const }, ...list]);
+        },
+        [data, settings.fahrenheit, weather],
+    );
+
     const save = useCallback(
         async (picture: Blob) => {
             const { image, thumbnail } = await makePictures(picture);
             const color = (await dominantColor(image).catch(() => '')) || undefined;
             const piece = data.addClothing({ color, image, name: PLACEHOLDER, thumbnail, worn_state: data.stateList[0]?.id });
-            setShots((list) => [{ found: [], id: piece.id, status: settings.analyze ? 'queued' : 'plain' }, ...list]);
+            setShots((list) => [{ found: [], id: piece.id, kind: 'piece' as const, status: settings.analyze ? ('queued' as const) : ('plain' as const) }, ...list]);
             if (settings.analyze) {
                 chain.current = chain.current.then(() => analyse(piece.id, image));
             }
@@ -135,13 +161,17 @@ export const CameraSheet = ({ data, onClose, onEdit, onFacing, onShot, settings 
                 onClose();
                 return;
             }
+            if (mode === 'scan' && onScan) {
+                onScan(picture);
+                return;
+            }
             try {
-                await save(picture);
+                await (mode === 'log' ? saveLog(picture) : save(picture));
             } catch (error) {
                 onError(error);
             }
         },
-        [onClose, onError, onShot, save],
+        [mode, onClose, onError, onScan, onShot, save, saveLog],
     );
 
     const shoot = async () => {
@@ -151,7 +181,10 @@ export const CameraSheet = ({ data, onClose, onEdit, onFacing, onShot, settings 
     };
 
     const pick = (files: FileList | null) => {
-        Array.from(files ?? []).forEach((picture) => void take(picture));
+        // The scan looks at one picture
+        Array.from(files ?? [])
+            .slice(0, mode === 'scan' ? 1 : undefined)
+            .forEach((picture) => void take(picture));
     };
 
     const unavailable = camera.state === 'denied' || camera.state === 'missing';
@@ -166,7 +199,7 @@ export const CameraSheet = ({ data, onClose, onEdit, onFacing, onShot, settings 
                     <Icon name='close' size={22} />
                 </Button>
                 {model !== null && <span className='camera__pill'>Loading the model for the first time {model}%</span>}
-                <Button className='camera__round' iconOnly aria-label='Switch camera' disabled={camera.state !== 'ready'} onClick={() => void camera.flip()}>
+                <Button className='camera__round' iconOnly aria-label='Next camera' disabled={camera.state !== 'ready' || camera.lenses.length < 2} onClick={() => void camera.next()}>
                     <Icon name='flip' size={22} />
                 </Button>
             </header>
@@ -186,8 +219,24 @@ export const CameraSheet = ({ data, onClose, onEdit, onFacing, onShot, settings 
             {camera.state === 'starting' && <div className='camera__hint'>Starting the camera …</div>}
 
             {shots.length > 0 && (
-                <ul className='camera__shots' aria-label='Saved pieces'>
+                <ul className='camera__shots' aria-label='Saved pictures'>
                     {shots.map((shot) => {
+                        if (shot.kind === 'log') {
+                            const log = data.logs.rows.find((row) => row.id === shot.id);
+                            return (
+                                log && (
+                                    <li key={shot.id}>
+                                        <button type='button' className='camera__shot' onClick={() => onLog?.(log.id)}>
+                                            <Thumb image={log.photo} name='Outfit' size='fill' />
+                                            <span className='camera__shot-text'>
+                                                <b>Outfit of the day</b>
+                                                <small>Logged · tap to add the pieces</small>
+                                            </span>
+                                        </button>
+                                    </li>
+                                )
+                            );
+                        }
                         const piece = data.clothes.rows.find((clothing) => clothing.id === shot.id);
                         if (!piece) {
                             return null;
@@ -206,6 +255,26 @@ export const CameraSheet = ({ data, onClose, onEdit, onFacing, onShot, settings 
                     })}
                 </ul>
             )}
+
+            <div className='camera__controls'>
+                {camera.lens && camera.lenses.length > 1 && (
+                    <button type='button' className='camera__lens' aria-label='Next camera' onClick={() => void camera.next()}>
+                        {camera.lens.label}
+                        <small>
+                            {camera.position}/{camera.lenses.length}
+                        </small>
+                    </button>
+                )}
+                {modes.length > 0 && (
+                    <div className='camera__modes' role='radiogroup' aria-label='Take pictures for'>
+                        {modes.map((item) => (
+                            <button key={item} type='button' role='radio' aria-checked={item === mode} className={`camera__mode ${item === mode ? 'is-on' : ''}`} onClick={() => onMode?.(item)}>
+                                {MODE_LABEL[item]}
+                            </button>
+                        ))}
+                    </div>
+                )}
+            </div>
 
             <footer className='camera__bar'>
                 <Button className='camera__round' iconOnly aria-label='Choose from the photos' onClick={() => gallery.current?.click()}>

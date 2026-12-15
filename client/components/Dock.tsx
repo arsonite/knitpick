@@ -2,7 +2,7 @@
 // unfolds the rest of the app upwards.
 
 // React imports
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // Components
 import { Icon } from '@/components/Icon';
@@ -18,13 +18,24 @@ interface iItem {
     label: string;
 }
 
+type tCameraMode = 'log' | 'piece' | 'scan';
+
 interface iDockProps {
     /** The page that is open */
     current: tTarget;
     sync: { status: 'idle' | 'offline' | 'syncing'; unsavedCount: number };
-    onCamera: () => void;
+    onCamera: (mode?: tCameraMode) => void;
     onGo: (target: tTarget) => void;
 }
+
+/** What the camera takes a picture for, chosen by holding its button */
+const MODES: { description: string; icon: tIconName; id: tCameraMode; label: string }[] = [
+    { description: 'Save it as a new piece', icon: 'plus', id: 'piece', label: 'New wardrobe entry' },
+    { description: 'Photo of what you wear today', icon: 'sun', id: 'log', label: 'Outfit of the day' },
+    { description: 'See what you own that fits', icon: 'scan', id: 'scan', label: 'Scan a piece in a shop' },
+];
+
+const HOLD = 420; // ms until a press is a hold
 
 const MAIN: { left: iItem[]; right: iItem[] } = {
     left: [
@@ -43,20 +54,46 @@ const MORE: iItem[] = [
 
 export const Dock = ({ current, onCamera, onGo, sync }: iDockProps) => {
     const [open, setOpen] = useState(false);
+    const [modes, setModes] = useState(false);
+    const hold = useRef<number>(0);
+    const held = useRef(false);
     const inMore = MORE.some((item) => item.id === current);
 
     useEffect(() => {
-        if (!open) {
+        if (!open && !modes) {
             return;
         }
-        const close = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false);
+        const close = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setOpen(false);
+                setModes(false);
+            }
+        };
         window.addEventListener('keydown', close);
         return () => window.removeEventListener('keydown', close);
-    }, [open]);
+    }, [modes, open]);
 
     const go = (target: tTarget) => {
         setOpen(false);
         onGo(target);
+    };
+
+    const press = () => {
+        held.current = false;
+        window.clearTimeout(hold.current);
+        hold.current = window.setTimeout(() => {
+            held.current = true;
+            navigator.vibrate?.(18);
+            setOpen(false);
+            setModes(true);
+        }, HOLD);
+    };
+
+    const release = () => window.clearTimeout(hold.current);
+
+    const shoot = (mode: tCameraMode) => {
+        setModes(false);
+        onCamera(mode);
     };
 
     const button = (item: iItem) => (
@@ -68,27 +105,66 @@ export const Dock = ({ current, onCamera, onGo, sync }: iDockProps) => {
 
     return (
         <>
-            {open && <div className='dock__scrim' onPointerDown={() => setOpen(false)} />}
-            <nav className={`dock ${open ? 'is-open' : ''}`} aria-label='Main'>
+            {(open || modes) && (
+                <div
+                    className='dock__scrim'
+                    onPointerDown={() => {
+                        setOpen(false);
+                        setModes(false);
+                    }}
+                />
+            )}
+            <nav className={`dock ${open ? 'is-open' : ''} ${modes ? 'is-modes' : ''}`} aria-label='Main'>
                 <div className='dock__panel' inert={!open}>
                     <div className='dock__grid'>{MORE.map(button)}</div>
                     <SyncStatus status={sync.status} unsavedCount={sync.unsavedCount} />
+                </div>
+                <div className='dock__modes' role='menu' aria-label='Take a picture for' inert={!modes}>
+                    {MODES.map((mode) => (
+                        <button key={mode.id} type='button' role='menuitem' className='dock__mode' onClick={() => shoot(mode.id)}>
+                            <Icon name={mode.icon} size={22} />
+                            <span>
+                                <b>{mode.label}</b>
+                                <small>{mode.description}</small>
+                            </span>
+                        </button>
+                    ))}
                 </div>
                 <div className='dock__bar'>
                     {MAIN.left.map(button)}
                     <button
                         type='button'
                         className='dock__camera'
-                        aria-label='Camera'
+                        aria-label='Camera, hold for more'
+                        aria-haspopup='menu'
+                        onContextMenu={(event) => event.preventDefault()}
+                        onPointerCancel={release}
+                        onPointerDown={press}
+                        onPointerLeave={release}
+                        onPointerUp={release}
                         onClick={() => {
+                            // The release that ends a hold is not a tap
+                            if (held.current) {
+                                held.current = false;
+                                return;
+                            }
                             setOpen(false);
+                            setModes(false);
                             onCamera();
                         }}
                     >
                         <Icon name='camera' size={28} />
                     </button>
                     {MAIN.right.map(button)}
-                    <button type='button' className={`dock__item ${open || inMore ? 'is-on' : ''}`} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+                    <button
+                        type='button'
+                        className={`dock__item ${open || inMore ? 'is-on' : ''}`}
+                        aria-expanded={open}
+                        onClick={() => {
+                            setModes(false);
+                            setOpen((value) => !value);
+                        }}
+                    >
                         <Icon name={open ? 'close' : 'more'} size={24} />
                         <span>More</span>
                     </button>
@@ -98,4 +174,4 @@ export const Dock = ({ current, onCamera, onGo, sync }: iDockProps) => {
     );
 };
 
-export type { tTarget, tView };
+export type { tCameraMode, tTarget, tView };
