@@ -19,19 +19,22 @@
 import { createLocalStore, defineCollection } from '@teatype/sync';
 
 // API
-import { CategoryAPI, ClothingAPI, ClothingPhotoAPI, OutfitAPI, OutfitSlotAPI, WearItemAPI, WearLogAPI, WornStateAPI } from '@/api';
+import { BrandAPI, CategoryAPI, ClothingAPI, ClothingPhotoAPI, MaterialAPI, OutfitAPI, OutfitSlotAPI, TagAPI, WearItemAPI, WearLogAPI, WornStateAPI } from '@/api';
 
 // Types
-import type { iCategory, iClothing, iClothingPhoto, iOutfit, iOutfitSlot, iWearItem, iWearLog, iWornState } from '@/types';
+import type { iBrand, iCategory, iClothing, iClothingPhoto, iMaterial, iOutfit, iOutfitSlot, iTag, iWearItem, iWearLog, iWornState } from '@/types';
 
 // What is on the device: one entry per table and the sync meta, all written together (see usePersist of @teatype/sync)
 const localStore = createLocalStore('knitpick');
 
 /** Bump when the rows change: an older meta would make unchanged-looking rows count as deleted on the server */
-const META_VERSION = 2;
+const META_VERSION = 3;
 
 // A row points to rows of the collections before it, so this is also the order of saving
-const categoryCollection = defineCollection<iCategory>(CategoryAPI, 'categories', { group: '', name: '', position: 0, slot: '', warmth: 0 });
+const categoryCollection = defineCollection<iCategory>(CategoryAPI, 'categories', { group: '', icon: '', name: '', position: 0, slot: '', warmth: 0 });
+const brandCollection = defineCollection<iBrand>(BrandAPI, 'brands', { name: '' });
+const tagCollection = defineCollection<iTag>(TagAPI, 'tags', { name: '' });
+const materialCollection = defineCollection<iMaterial>(MaterialAPI, 'materials', { group: '', icon: '', name: '' });
 const wornStateCollection = defineCollection<iWornState>(WornStateAPI, 'wornStates', { clean: true, name: '', position: 0 });
 const clothingCollection = defineCollection<iClothing>(
     ClothingAPI,
@@ -47,6 +50,9 @@ const wearItemCollection = defineCollection<iWearItem>(WearItemAPI, 'wearItems',
 
 const COLLECTIONS = [
     categoryCollection,
+    brandCollection,
+    tagCollection,
+    materialCollection,
     wornStateCollection,
     clothingCollection,
     clothingPhotoCollection,
@@ -59,12 +65,15 @@ const COLLECTIONS = [
 export {
     COLLECTIONS,
     META_VERSION,
+    brandCollection,
     categoryCollection,
     clothingCollection,
     clothingPhotoCollection,
     localStore,
+    materialCollection,
     outfitCollection,
     outfitSlotCollection,
+    tagCollection,
     wearItemCollection,
     wearLogCollection,
     wornStateCollection,

@@ -1,6 +1,7 @@
 // What the brand and material fields offer: what is already in the wardrobe first (most used first), then common ones
 
 import { GROUPS } from '@/tools/looks';
+import { MATERIALS } from '@/tools/materials';
 
 const BRANDS = [
     'Adidas', 'Arc\'teryx', 'Asics', 'Bershka', 'C&A', 'Calvin Klein', 'Carhartt', 'Champion', 'Columbia', 'Converse', 'COS', 'Dr. Martens', 'Esprit',
@@ -8,11 +9,7 @@ const BRANDS = [
     'Primark', 'Puma', 'Ralph Lauren', 'Reebok', 'Stüssy', 'The North Face', 'Tommy Hilfiger', 'Under Armour', 'Uniqlo', 'Vans', 'Weekday', 'Zara',
 ];
 
-const MATERIALS = [
-    ...GROUPS.material.labels,
-    'acrylic', 'canvas', 'cashmere', 'elastane', 'lace', 'merino wool', 'modal', 'nylon', 'organic cotton', 'recycled polyester', 'rubber', 'suede', 'tweed',
-    'viscose',
-];
+const MATERIAL_NAMES = [...GROUPS.material.labels, ...MATERIALS.map((material) => material.name)];
 
 /** The values that are used, the most used first. In a list of comma separated values (the material) each one counts on its own. */
 const usedValues = (values: (string | undefined)[], separated = false): string[] => {
@@ -30,7 +27,9 @@ const usedValues = (values: (string | undefined)[], separated = false): string[]
     return [...counts.values()].sort((a, b) => b.count - a.count).map((entry) => entry.text);
 };
 
-const brandOptions = (values: (string | undefined)[]): string[] => [...usedValues(values), ...BRANDS];
-const materialOptions = (values: (string | undefined)[]): string[] => [...usedValues(values, true), ...MATERIALS];
+/** `known` are the names in the library: they come after what is used, before the built-in ones */
+const brandOptions = (values: (string | undefined)[], known: string[] = []): string[] => [...usedValues(values), ...known, ...BRANDS];
+const materialOptions = (values: (string | undefined)[], known: string[] = []): string[] => [...usedValues(values, true), ...known, ...MATERIAL_NAMES];
+const tagOptions = (values: (string | undefined)[], known: string[] = []): string[] => [...usedValues(values, true), ...known];
 
-export { brandOptions, materialOptions };
+export { brandOptions, materialOptions, tagOptions };

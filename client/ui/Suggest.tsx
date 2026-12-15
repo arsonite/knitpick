@@ -9,6 +9,8 @@ import { Input } from '@/ui/Field';
 const SHOWN = 8;
 
 interface iSuggestProps {
+    /** Lowercase option → emoji shown before it */
+    icons?: Record<string, string>;
     label?: string;
     /** Several values separated by commas, the offer replaces the one being typed */
     multi?: boolean;
@@ -20,7 +22,7 @@ interface iSuggestProps {
 
 const norm = (text: string) => text.trim().toLowerCase();
 
-export const Suggest = ({ label, multi, onValue, options, placeholder, value }: iSuggestProps) => {
+export const Suggest = ({ icons, label, multi, onValue, options, placeholder, value }: iSuggestProps) => {
     const [open, setOpen] = useState(false);
 
     const parts = multi ? value.split(',') : [value];
@@ -74,7 +76,7 @@ export const Suggest = ({ label, multi, onValue, options, placeholder, value }: 
                             onPointerDown={(event) => event.preventDefault()}
                             onClick={() => pick(option)}
                         >
-                            {option}
+                            {icons?.[norm(option)] ? `${icons[norm(option)]} ${option}` : option}
                         </button>
                     ))}
                 </div>

@@ -1,0 +1,60 @@
+// The usual materials, added on a first start and by "Add the usual materials". The icon is an emoji, it can be changed per material.
+
+// Types
+import type { iMaterial } from '@/types';
+
+type tSeedMaterial = Omit<iMaterial, 'id'>;
+
+const MATERIALS: tSeedMaterial[] = [
+    { group: 'Plant', icon: '☁️', name: 'Cotton' },
+    { group: 'Plant', icon: '🌱', name: 'Organic cotton' },
+    { group: 'Plant', icon: '🌾', name: 'Linen' },
+    { group: 'Plant', icon: '🌿', name: 'Hemp' },
+    { group: 'Plant', icon: '🎋', name: 'Bamboo' },
+    { group: 'Plant', icon: '🍃', name: 'Viscose' },
+    { group: 'Plant', icon: '🍃', name: 'Modal' },
+    { group: 'Plant', icon: '🍃', name: 'Lyocell' },
+    { group: 'Plant', icon: '🌳', name: 'Rayon' },
+    { group: 'Plant', icon: '🧵', name: 'Jersey' },
+    { group: 'Plant', icon: '🔲', name: 'Canvas' },
+    { group: 'Plant', icon: '🟦', name: 'Denim' },
+    { group: 'Plant', icon: '🧵', name: 'Corduroy' },
+    { group: 'Plant', icon: '🧶', name: 'Flannel' },
+    { group: 'Animal', icon: '🐑', name: 'Wool' },
+    { group: 'Animal', icon: '🐑', name: 'Merino wool' },
+    { group: 'Animal', icon: '🐐', name: 'Cashmere' },
+    { group: 'Animal', icon: '🐐', name: 'Mohair' },
+    { group: 'Animal', icon: '🦙', name: 'Alpaca' },
+    { group: 'Animal', icon: '🐇', name: 'Angora' },
+    { group: 'Animal', icon: '🐛', name: 'Silk' },
+    { group: 'Animal', icon: '🐄', name: 'Leather' },
+    { group: 'Animal', icon: '🦬', name: 'Suede' },
+    { group: 'Animal', icon: '🪶', name: 'Down' },
+    { group: 'Animal', icon: '🧶', name: 'Tweed' },
+    { group: 'Synthetic', icon: '🧪', name: 'Polyester' },
+    { group: 'Synthetic', icon: '♻️', name: 'Recycled polyester' },
+    { group: 'Synthetic', icon: '⚗️', name: 'Nylon' },
+    { group: 'Synthetic', icon: '⚗️', name: 'Polyamide' },
+    { group: 'Synthetic', icon: '🧶', name: 'Acrylic' },
+    { group: 'Synthetic', icon: '🧬', name: 'Elastane' },
+    { group: 'Synthetic', icon: '❄️', name: 'Fleece' },
+    { group: 'Synthetic', icon: '🟫', name: 'Faux leather' },
+    { group: 'Synthetic', icon: '🌧️', name: 'Gore-Tex' },
+    { group: 'Synthetic', icon: '🧵', name: 'Velvet' },
+    { group: 'Synthetic', icon: '✨', name: 'Satin' },
+    { group: 'Synthetic', icon: '🕸️', name: 'Lace' },
+    { group: 'Synthetic', icon: '🛢️', name: 'Rubber' },
+    { group: 'Synthetic', icon: '🔲', name: 'Plastic' },
+    { group: 'Jewelry', icon: '🪙', name: 'Gold' },
+    { group: 'Jewelry', icon: '🔗', name: 'Silver' },
+    { group: 'Jewelry', icon: '💍', name: 'Platinum' },
+    { group: 'Jewelry', icon: '⛓️', name: 'Stainless steel' },
+    { group: 'Jewelry', icon: '🟫', name: 'Brass' },
+    { group: 'Jewelry', icon: '💎', name: 'Pearl' },
+    { group: 'Jewelry', icon: '💎', name: 'Gemstone' },
+    { group: 'Jewelry', icon: '🔮', name: 'Glass' },
+    { group: 'Jewelry', icon: '🪵', name: 'Wood' },
+    { group: 'Jewelry', icon: '🔲', name: 'Ceramic' },
+];
+
+export { MATERIALS };

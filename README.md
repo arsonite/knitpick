@@ -73,11 +73,12 @@ Everything works without any key. The one thing that calls a paid service (Googl
 
 -   [x] Wardrobe as a **picture grid** with search and filters by type and state
 -   [x] Clothing with its own data: **name, brand, colour, material** and a **worn state** that is described by yourself and counted
--   [x] Types and care states are edited in Settings, with "Add the usual types" (jackets, sweaters, t-shirts, jeans, shoes, socks, accessories ...)
+-   [x] Types and care states are edited in Settings, with "Add the usual types": about 90 types in groups (tops, dresses, outerwear, bottoms, shoes, head, accessories and **Jewelry**: rings, necklaces, earrings, bracelets ...). Add your own, give it a group, and pick its **icon** (searched emoji list, or any emoji)
 -   [x] **Vault** instead of delete: pieces in storage leave the wardrobe and suggestions, keep their history, and can be taken out again; deleting a piece removes it from outfits and the log
 -   [x] **Select** several pieces to mark them washed, put them in the laundry or the vault, or take them out of it
 -   [x] **Laundry** under More: every piece in a not-clean state, split into loads (whites, lights, colours, darks, denim, delicates, hand wash) with a programme and tips. A suggestion, the care label decides
--   [x] **Type picker** with search, group filters, small icons and recent types; brand and material **autocomplete** from what you already own; an **x** on every field to reset it
+-   [x] **Type picker** with search, group filters, small icons and recent types; brand, material and tag **autocomplete** from what you already own (typed once, reused, written the same way); an **x** on every field to reset it
+-   [x] **Settings > Data > Tags, brands and materials**: tables of their own (what a piece has is added automatically); add one, rename it on every piece at once (the name of another merges them) or delete it from every piece. About 50 usual materials (fabrics, fibres, metals, stones) with "Add the usual materials", each with an icon you can change, shown in the material suggestions
 -   [x] Pictures are files: a small thumbnail for the lists, the full picture loaded only when needed
 
 ### 2. Outfits and dressing
@@ -125,7 +126,9 @@ The HSDB models in `server/models`:
 
 | Model        | Holds                                                                                              |
 | ------------ | -------------------------------------------------------------------------------------------------- |
-| `Category`   | the type: name, group, layer (`slot`), warmth 0 to 5, position                                      |
+| `Category`   | the type: name, group, `icon` (emoji, empty = from the name), layer (`slot`), warmth 0 to 5, position |
+| `Brand`, `Tag` | a name each: the library, so a name is typed once and offered afterwards. `Clothing` keeps the text, the tables keep what exists |
+| `Material`   | name, group (plant, animal, synthetic, jewelry), `icon`                                            |
 | `WornState`  | the care states you describe yourself (clean, worn once, in the laundry ...), and whether it is `clean` |
 | `Clothing`   | name, brand, colour, material, size, price, tags, notes, archived (the vault), `category`, `worn_state`, `image`, `thumbnail`, CLIP `embedding` |
 | `ClothingPhoto` | an extra picture of one `Clothing`: `image`, `thumbnail`, `embedding`                              |

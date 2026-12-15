@@ -41,7 +41,9 @@ import type { iAnalysis } from '@/tools/analyze';
 import { colorName, dominantColor } from '@/tools/color';
 import { makePictures } from '@/tools/files';
 import { sizeOptions } from '@/tools/sizes';
-import { brandOptions, materialOptions } from '@/tools/suggestions';
+import { brandOptions, materialOptions, tagOptions } from '@/tools/suggestions';
+import { tidy } from '@/tools/library';
+import { MATERIALS } from '@/tools/materials';
 
 // Types
 import type { iClothing } from '@/types';
@@ -92,8 +94,15 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
     const away = Boolean(draft.archived);
     const extra = data.clothingPhotos.rows.filter((photo) => photo.clothing === draft.id);
 
-    const moreBrands = useMemo(() => brandOptions(data.clothes.rows.map((row) => row.brand)), [data.clothes.rows]);
-    const moreMaterials = useMemo(() => materialOptions(data.clothes.rows.map((row) => row.material)), [data.clothes.rows]);
+    const names = (rows: { name: string }[]) => rows.map((row) => row.name);
+    const moreBrands = useMemo(() => brandOptions(data.clothes.rows.map((row) => row.brand), names(data.brands.rows)), [data.clothes.rows, data.brands.rows]);
+    const moreMaterials = useMemo(() => materialOptions(data.clothes.rows.map((row) => row.material), names(data.materials.rows)), [data.clothes.rows, data.materials.rows]);
+    const moreTags = useMemo(() => tagOptions(data.clothes.rows.map((row) => row.tags), names(data.tags.rows)), [data.clothes.rows, data.tags.rows]);
+    const materialIcons = useMemo(() => {
+        const result: Record<string, string> = Object.fromEntries(MATERIALS.map((material) => [material.name.toLowerCase(), material.icon ?? '']));
+        data.materials.rows.forEach((material) => material.icon && (result[material.name.trim().toLowerCase()] = material.icon));
+        return result;
+    }, [data.materials.rows]);
 
     const types = data.categoryList;
     const recent = recentTypes()
@@ -139,8 +148,18 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
         }
     };
 
-    const save = () => {
+    const tidied = () => {
         const { id, ...row } = { ...draft, name: draft.name.trim() };
+        const known = {
+            brand: data.brands.rows.map((brand) => brand.name),
+            material: data.materials.rows.map((material) => material.name),
+            tags: data.tags.rows.map((tag) => tag.name),
+        };
+        return { id, row: tidy(data.clothes.rows.filter((clothing) => clothing.id !== id), row, known) };
+    };
+
+    const save = () => {
+        const { id, row } = tidied();
         if (id) {
             data.clothes.patch(id, row);
         } else {
@@ -171,7 +190,7 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
 
     /** The piece is saved as it is so the camera adds to what is shown here, then the editor takes over what the camera found */
     const more = () => {
-        const { id, ...row } = { ...draft, name: draft.name.trim() };
+        const { id, row } = tidied();
         data.clothes.patch(id, row);
         setEnriching(true);
     };
@@ -274,7 +293,7 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
                         options={[{ label: 'No size', value: '' }, ...sizeOptions(settings.extraSizes, draft.size).map((size) => ({ label: size, value: size }))]}
                         onChange={(event) => setDraft({ ...draft, size: event.target.value || undefined })}
                     />
-                    <Suggest multi label='Material' options={moreMaterials} value={draft.material ?? ''} onValue={(material) => setDraft({ ...draft, material })} />
+                    <Suggest multi icons={materialIcons} label='Material' options={moreMaterials} value={draft.material ?? ''} onValue={(material) => setDraft({ ...draft, material })} />
                 </div>
                 <div className='form__group'>
                     <span className='form__label'>Color{draft.color ? ` · ${colorName(draft.color)}` : ''}</span>
@@ -299,7 +318,7 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
                         onChange={(event) => setDraft({ ...draft, price: Math.max(0, parseFloat(event.target.value) || 0) })}
                     />
                 </div>
-                <Input label='Tags' placeholder='Comma separated, e.g. striped, summer' value={draft.tags ?? ''} onChange={(event) => setDraft({ ...draft, tags: event.target.value })} />
+                <Suggest multi label='Tags' placeholder='Comma separated, e.g. striped, summer' options={moreTags} value={draft.tags ?? ''} onValue={(tags) => setDraft({ ...draft, tags })} />
                 <Textarea label='Notes' rows={2} value={draft.notes ?? ''} onChange={(event) => setDraft({ ...draft, notes: event.target.value })} />
             </fieldset>
             {shooting && (

@@ -21,6 +21,7 @@ type tSlot = 'accessory' | 'base' | 'bottom' | 'head' | 'mid' | 'outer' | 'shoes
 
 interface iCategory extends iRow {
     group?: string; // Types are grouped by it, e.g. "tops"
+    icon?: string; // An emoji, empty to pick one from the name
     name: string;
     position?: number;
     slot?: tSlot | ''; // The layer it is worn as in an outfit
@@ -86,4 +87,18 @@ interface iWearItem extends iRow {
     log: string;
 }
 
-export type { iCategory, iClothing, iClothingPhoto, iOutfit, iOutfitSlot, iRow, iWearItem, iWearLog, iWornState, tSlot };
+interface iBrand extends iRow {
+    name: string;
+}
+
+interface iTag extends iRow {
+    name: string;
+}
+
+interface iMaterial extends iRow {
+    group?: string;
+    icon?: string; // An emoji, empty for the one of the usual material
+    name: string;
+}
+
+export type { iBrand, iCategory, iClothing, iClothingPhoto, iMaterial, iOutfit, iOutfitSlot, iRow, iTag, iWearItem, iWearLog, iWornState, tSlot };

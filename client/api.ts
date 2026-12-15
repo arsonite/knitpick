@@ -34,6 +34,10 @@ HSDBBaseAPI.configure({
 /** The url of the HSDB api, the raw files are served below it */
 const ROOT = `${BASE}/hsdb`;
 
+class BrandAPI extends HSDBBaseAPI {
+    static resource = 'Brand';
+}
+
 class CategoryAPI extends HSDBBaseAPI {
     static resource = 'Category';
 }
@@ -46,12 +50,20 @@ class ClothingPhotoAPI extends HSDBBaseAPI {
     static resource = 'ClothingPhoto';
 }
 
+class MaterialAPI extends HSDBBaseAPI {
+    static resource = 'Material';
+}
+
 class OutfitAPI extends HSDBBaseAPI {
     static resource = 'Outfit';
 }
 
 class OutfitSlotAPI extends HSDBBaseAPI {
     static resource = 'OutfitSlot';
+}
+
+class TagAPI extends HSDBBaseAPI {
+    static resource = 'Tag';
 }
 
 class WearItemAPI extends HSDBBaseAPI {
@@ -66,4 +78,4 @@ class WornStateAPI extends HSDBBaseAPI {
     static resource = 'WornState';
 }
 
-export { CategoryAPI, ClothingAPI, ClothingPhotoAPI, OutfitAPI, OutfitSlotAPI, ROOT, WearItemAPI, WearLogAPI, WornStateAPI };
+export { BrandAPI, CategoryAPI, ClothingAPI, ClothingPhotoAPI, MaterialAPI, OutfitAPI, OutfitSlotAPI, ROOT, TagAPI, WearItemAPI, WearLogAPI, WornStateAPI };

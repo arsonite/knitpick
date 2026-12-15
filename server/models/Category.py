@@ -19,6 +19,7 @@ from teatype.db.hsdb.core import HSDBAttribute, HSDBModel
 class Category(HSDBModel):
     rev      = HSDBAttribute(int, description='Save timestamp (ms) of the last write by a client, set by the sync')
     group    = HSDBAttribute(str, description='Free text the types are grouped by, e.g. "tops"')
+    icon     = HSDBAttribute(str, description='An emoji, empty to pick one from the name')
     name     = HSDBAttribute(str, required=True)
     position = HSDBAttribute(int, description='Order in the lists')
     slot     = HSDBAttribute(str, description='The layer of an outfit it is worn as: head, base, mid, outer, bottom, socks, shoes or accessory')

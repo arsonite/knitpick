@@ -708,6 +708,16 @@
         flex: 1 1 140px;
         min-width: 0;
     }
+
+    // An icon in front of a name stays small and the name takes the rest
+    > .mini--icon:first-child {
+        flex: 0 0 40px;
+    }
+
+    > .mini--icon:first-child + * {
+        flex: 1 1 120px;
+        min-width: 0;
+    }
 }
 
 @media (max-width: 760px) {

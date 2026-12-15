@@ -27,23 +27,29 @@ import type { iSyncReport, iTable } from '@teatype/sync';
 import {
     COLLECTIONS,
     META_VERSION,
+    brandCollection,
     categoryCollection,
     clothingCollection,
     clothingPhotoCollection,
     localStore,
+    materialCollection,
     outfitCollection,
     outfitSlotCollection,
+    tagCollection,
     wearItemCollection,
     wearLogCollection,
     wornStateCollection,
 } from '@/sync';
+import { entriesOf, rewrite } from '@/tools/library';
+import type { tLibraryField } from '@/tools/library';
+import { MATERIALS } from '@/tools/materials';
 import { CATEGORIES, WORN_STATES } from '@/tools/slots';
 import { statsOf, usageOf } from '@/tools/stats';
 import { planImport } from '@/tools/transfer';
 import type { tTables } from '@/tools/files';
 
 // Types
-import type { iCategory, iClothing, iClothingPhoto, iOutfit, iOutfitSlot, iRow, iWearItem, iWearLog, iWornState, tSlot } from '@/types';
+import type { iBrand, iCategory, iClothing, iClothingPhoto, iMaterial, iOutfit, iOutfitSlot, iRow, iTag, iWearItem, iWearLog, iWornState, tSlot } from '@/types';
 
 /** What the device had saved: one list per table and the sync meta, nothing on a first start */
 type tStored = Record<string, unknown>;
@@ -66,6 +72,8 @@ interface iWear {
 }
 
 const SEEDED_KEY = 'knitpick-seeded';
+/** Raised when the usual types or materials grew: a device that was seeded before is topped up once */
+const SEED_VERSION = '2';
 
 const describe = (error: unknown): string => {
     const failure = error as { message?: string };
@@ -87,6 +95,9 @@ const useKnitpick = ({ error: toastError, info, success }: iUseTeaToastReturn, s
     const onError = useCallback((error: unknown) => void toastError(describe(error)), [toastError]);
 
     const categories = useTable<iCategory>(listOf(stored, 'categories'));
+    const brands = useTable<iBrand>(listOf(stored, 'brands'));
+    const tags = useTable<iTag>(listOf(stored, 'tags'));
+    const materials = useTable<iMaterial>(listOf(stored, 'materials'));
     const wornStates = useTable<iWornState>(listOf(stored, 'wornStates'));
     const clothes = useTable<iClothing>(listOf(stored, 'clothes'));
     const clothingPhotos = useTable<iClothingPhoto>(listOf(stored, 'clothingPhotos'));
@@ -95,7 +106,7 @@ const useKnitpick = ({ error: toastError, info, success }: iUseTeaToastReturn, s
     const logs = useTable<iWearLog>(listOf(stored, 'logs'));
     const wearItems = useTable<iWearItem>(listOf(stored, 'wearItems'));
     // Each table under the name of its collection, the sync and the local store only deal with them as a whole
-    const tables = { categories, clothes, clothingPhotos, logs, outfitSlots, outfits, wearItems, wornStates };
+    const tables = { brands, categories, clothes, clothingPhotos, logs, materials, outfitSlots, outfits, tags, wearItems, wornStates };
     const views = Object.entries(tables) as unknown as [string, Pick<iTable<iRow>, 'current' | 'merge' | 'replace' | 'rows'>][];
 
     // Without a sync meta nothing was ever synced from here, the first sync decides what the tables hold
@@ -118,6 +129,9 @@ const useKnitpick = ({ error: toastError, info, success }: iUseTeaToastReturn, s
         storedMeta: stored.sync,
         tracked: [
             { collection: categoryCollection, items: categories.rows },
+            { collection: brandCollection, items: brands.rows },
+            { collection: tagCollection, items: tags.rows },
+            { collection: materialCollection, items: materials.rows },
             { collection: wornStateCollection, items: wornStates.rows },
             { collection: clothingCollection, items: clothes.rows },
             { collection: clothingPhotoCollection, items: clothingPhotos.rows },
@@ -185,25 +199,93 @@ const useKnitpick = ({ error: toastError, info, success }: iUseTeaToastReturn, s
         return result;
     }, [outfitSlots.rows]);
 
-    // The usual types and care states, once the server was asked: a device that starts empty may only be waiting for its data
+    // The usual types, materials and care states, once the server was asked: a device that starts empty may only be waiting for its data
     const seeding = useRef(false);
     const seed = useCallback(() => {
-        if (!categories.current().length) {
-            categories.addMany(CATEGORIES.map((category, position) => ({ ...category, position })));
+        const types = new Set(categories.current().map((category) => category.name.trim().toLowerCase()));
+        const missingTypes = CATEGORIES.filter((category) => !types.has(category.name.toLowerCase()));
+        if (missingTypes.length) {
+            categories.addMany(missingTypes.map((category, index) => ({ ...category, position: categories.current().length + index })));
+        }
+        const usual = new Set(materials.current().map((material) => material.name.trim().toLowerCase()));
+        const missingMaterials = MATERIALS.filter((material) => !usual.has(material.name.toLowerCase()));
+        if (missingMaterials.length) {
+            materials.addMany(missingMaterials);
         }
         if (!wornStates.current().length) {
             wornStates.addMany(WORN_STATES.map((state, position) => ({ ...state, position })));
         }
-    }, [categories, wornStates]);
+    }, [categories, materials, wornStates]);
 
     useEffect(() => {
-        if (!settled || seeding.current || localStorage.getItem(scopedName(SEEDED_KEY))) {
+        if (!settled || seeding.current || localStorage.getItem(scopedName(SEEDED_KEY)) === SEED_VERSION) {
             return;
         }
         seeding.current = true;
-        localStorage.setItem(scopedName(SEEDED_KEY), '1');
+        localStorage.setItem(scopedName(SEEDED_KEY), SEED_VERSION);
         seed();
     }, [seed, settled]);
+
+    const named: Record<tLibraryField, iTable<iRow & { name: string }>> = {
+        brand: brands as unknown as iTable<iRow & { name: string }>,
+        material: materials as unknown as iTable<iRow & { name: string }>,
+        tags: tags as unknown as iTable<iRow & { name: string }>,
+    };
+
+    // A brand, material or tag that a piece has becomes part of the library (and is offered from then on)
+    useEffect(() => {
+        if (!settled) {
+            return;
+        }
+        for (const field of ['brand', 'material', 'tags'] as const) {
+            const known = new Set(named[field].current().map((row) => row.name.trim().toLowerCase()));
+            const missing = entriesOf(clothes.rows, field).filter((entry) => !known.has(entry.name.toLowerCase()));
+            if (missing.length) {
+                named[field].addMany(missing.map((entry) => ({ name: entry.name })));
+            }
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [clothes.rows, settled]);
+
+    const addLibrary = useCallback((field: tLibraryField, name: string): boolean => {
+        const text = name.trim();
+        const table = named[field];
+        if (!text || table.current().some((row) => row.name.trim().toLowerCase() === text.toLowerCase())) {
+            return false;
+        }
+        table.add({ name: text });
+        return true;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [brands, materials, tags]);
+
+    /** Changes the name on the pieces and in the library. A name that is there already takes the pieces in (merging the two). */
+    const renameLibrary = useCallback((field: tLibraryField, from: string, to: string): number => {
+        const key = from.trim().toLowerCase();
+        const target = to.trim();
+        const table = named[field];
+        const changes = rewrite(clothes.current(), field, from, target);
+        changes.forEach((change) => clothes.patch(change.id, { [field]: change.value }));
+        const rows = table.current().filter((row) => row.name.trim().toLowerCase() === key);
+        const taken = table.current().some((row) => row.name.trim().toLowerCase() === target.toLowerCase() && row.name.trim().toLowerCase() !== key);
+        if (rows.length && !taken) {
+            table.patch(rows[0].id, { name: target });
+            table.remove(rows.slice(1).map((row) => row.id));
+        } else {
+            table.remove(rows.map((row) => row.id));
+        }
+        return changes.length;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [brands, clothes, materials, tags]);
+
+    /** Takes the name off every piece and out of the library */
+    const removeLibrary = useCallback((field: tLibraryField, name: string): number => {
+        const key = name.trim().toLowerCase();
+        const changes = rewrite(clothes.current(), field, name, '');
+        changes.forEach((change) => clothes.patch(change.id, { [field]: change.value }));
+        named[field].remove(named[field].current().filter((row) => row.name.trim().toLowerCase() === key).map((row) => row.id));
+        return changes.length;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [brands, clothes, materials, tags]);
 
     const addClothing = useCallback((data: tClothingData) => clothes.add(data), [clothes]);
 
@@ -339,9 +421,11 @@ const useKnitpick = ({ error: toastError, info, success }: iUseTeaToastReturn, s
 
     return {
         addClothing,
+        addLibrary,
         addOutfit,
         advance,
         archiveClothing,
+        brands,
         categories,
         categoryById,
         categoryList,
@@ -355,14 +439,17 @@ const useKnitpick = ({ error: toastError, info, success }: iUseTeaToastReturn, s
         load,
         logWear,
         logs,
+        materials,
         onError,
         outfitById,
         outfitSlots,
         outfits,
         piecesOf,
         removeClothing,
+        removeLibrary,
         removeLog,
         removeOutfit,
+        renameLibrary,
         restoreTables,
         seed,
         snapshot,
@@ -371,6 +458,7 @@ const useKnitpick = ({ error: toastError, info, success }: iUseTeaToastReturn, s
         stats,
         success,
         sync: { resetLocal, save: sync.save, status: sync.status, unsavedCount: sync.unsavedCount },
+        tags,
         updateOutfit,
         usage,
         wash,

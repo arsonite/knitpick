@@ -30,7 +30,7 @@ const BACKUP_TYPE = 'knitpick-backup';
 const EXPORT_TYPE = 'knitpick-export';
 const NAMES = COLLECTIONS.map(({ name }) => name);
 // Files from before a table existed do not have it
-const OPTIONAL = ['clothingPhotos'];
+const OPTIONAL = ['brands', 'clothingPhotos', 'materials', 'tags'];
 
 // A kind of export carries the rows its rows point to
 const KINDS: Record<tExportKind, string[]> = {
@@ -99,6 +99,8 @@ const parseTables = (json: string, types: string[], complete = false): tTables |
 };
 
 const norm = (name: string) => name.trim().toLowerCase();
+/** Tables whose rows are the same when the name is */
+const BY_NAME = ['brands', 'categories', 'materials', 'tags', 'wornStates'] as const;
 
 /**
  * What an import adds to `existing`: rows whose id is not there yet. A type or a care state with the name of one that is there is
@@ -107,9 +109,9 @@ const norm = (name: string) => name.trim().toLowerCase();
 const planImport = (existing: tTables, file: tTables): { added: tTables; count: number } => {
     const known = Object.fromEntries(NAMES.map((name) => [name, new Set(existing[name].map(({ id }) => id))]));
     const same = new Map<string, string>();
-    for (const name of ['categories', 'wornStates'] as const) {
-        const byName = new Map((existing[name] as (iCategory | iWornState)[]).map((row) => [norm(row.name), row.id]));
-        for (const row of file[name] as (iCategory | iWornState)[]) {
+    for (const name of BY_NAME) {
+        const byName = new Map((existing[name] as { id: string; name: string }[]).map((row) => [norm(row.name), row.id]));
+        for (const row of file[name] as { id: string; name: string }[]) {
             const match = known[name].has(row.id) ? row.id : byName.get(norm(row.name));
             if (match && match !== row.id) {
                 same.set(row.id, match);
@@ -121,7 +123,7 @@ const planImport = (existing: tTables, file: tTables): { added: tTables; count: 
         NAMES.map((name) => {
             const relations = Object.keys(relationsOf(name));
             const rows = file[name]
-                .filter((row) => !known[name].has(row.id) && !((name === 'categories' || name === 'wornStates') && same.has(row.id)))
+                .filter((row) => !known[name].has(row.id) && !((BY_NAME as readonly string[]).includes(name) && same.has(row.id)))
                 .map((row) => {
                     const copy = { ...row } as unknown as Record<string, unknown>;
                     relations.forEach((relation) => same.has(copy[relation] as string) && (copy[relation] = same.get(copy[relation] as string)));

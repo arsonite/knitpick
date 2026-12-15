@@ -196,6 +196,10 @@ p {
         color: var(--warning);
     }
 
+    &--icon {
+        font-size: 20px;
+    }
+
     &--wide {
         min-width: 64px;
         padding: 0 8px;

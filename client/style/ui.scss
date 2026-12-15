@@ -296,6 +296,31 @@ body.light-mode {
     }
 }
 
+.emojigrid {
+    display: grid;
+    gap: 6px;
+    grid-template-columns: repeat(6, 1fr);
+}
+
+.emojitile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    height: 46px;
+
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    font-size: 22px;
+
+    &--on {
+        background: var(--accent-glow);
+        border-color: var(--accent);
+    }
+}
+
 .suggest {
     display: flex;
     flex-direction: column;

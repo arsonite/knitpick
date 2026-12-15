@@ -24,7 +24,7 @@ import { downloadFile, pickTextFile } from '@teatype/toolkit/file';
 
 // Components
 import { Icon } from '@/components/Icon';
-import { KeyField, PlaceField, TypesEditor, ViewportInfo } from '@/components/SettingsParts';
+import { KeyField, LibraryEditor, PlaceField, TypesEditor, ViewportInfo } from '@/components/SettingsParts';
 import { Button } from '@/ui/Button';
 import { Segmented, Switch } from '@/ui/Field';
 import { Group, Row } from '@/ui/Settings';
@@ -258,6 +258,11 @@ export const SettingsView = ({ data, onApply, onChange, onClose, settings, toast
                             <Button theme='danger' onClick={() => void refetch()}>
                                 Clear
                             </Button>
+                        </Row>
+                    </Group>
+                    <Group title='Tags, brands and materials' description='Typed once on a piece, then offered everywhere. Rename one here to change it on every piece, or delete it.'>
+                        <Row label='Edit' stacked>
+                            <LibraryEditor data={data} onDone={toast.success} />
                         </Row>
                     </Group>
                     <Group title='Backup' description='One file with the whole wardrobe, the outfits, the log and the settings of this device. The pictures are in it.'>

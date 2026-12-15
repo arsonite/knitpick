@@ -43,7 +43,21 @@ const GUESSES: [RegExp, iGuess][] = [
     [/bag|backpack|purse/, { icon: '👜', slot: 'accessory', warmth: 0 }],
     [/sunglass|glasses/, { icon: '🕶️', slot: 'accessory', warmth: 0 }],
     [/tie|bow/, { icon: '👔', slot: 'accessory', warmth: 0 }],
-    [/jewel|ring|necklace|bracelet/, { icon: '💍', slot: 'accessory', warmth: 0 }],
+    [/jewel|\brings?\b/, { icon: '💍', slot: 'accessory', warmth: 0 }],
+    [/necklace|choker|chain/, { icon: '📿', slot: 'accessory', warmth: 0 }],
+    [/pendant|charm/, { icon: '💎', slot: 'accessory', warmth: 0 }],
+    [/bracelet|bangle|cuff\b/, { icon: '⛓️', slot: 'accessory', warmth: 0 }],
+    [/earring|stud/, { icon: '✨', slot: 'accessory', warmth: 0 }],
+    [/anklet/, { icon: '🔗', slot: 'accessory', warmth: 0 }],
+    [/brooch|pin\b/, { icon: '📌', slot: 'accessory', warmth: 0 }],
+    [/cufflink/, { icon: '🔗', slot: 'accessory', warmth: 0 }],
+    [/hair|headband|scrunchie|clip/, { icon: '🎀', slot: 'accessory', warmth: 0 }],
+    [/umbrella/, { icon: '☂️', slot: 'accessory', warmth: 0 }],
+    [/wallet/, { icon: '👛', slot: 'accessory', warmth: 0 }],
+    [/jumpsuit|romper|overall|playsuit/, { icon: '👗', slot: 'base', warmth: 1 }],
+    [/bodysuit|leotard/, { icon: '🩱', slot: 'base', warmth: 1 }],
+    [/slipper/, { icon: '🩴', slot: 'shoes', warmth: 3 }],
+    [/beret|fedora|top hat/, { icon: '🎩', slot: 'head', warmth: 1 }],
 ];
 
 const SLOT_ICON: Record<tSlot, string> = { accessory: '💍', base: '👕', bottom: '👖', head: '🧢', mid: '🧶', outer: '🧥', shoes: '👟', socks: '🧦' };
@@ -53,7 +67,8 @@ const SLOT_GROUP: Record<tSlot, string> = { accessory: 'Accessories', base: 'Top
 
 const guessOf = (name: string): iGuess | undefined => GUESSES.find(([pattern]) => pattern.test(name.toLowerCase()))?.[1];
 
-const typeIcon = (category: Pick<iCategory, 'name' | 'slot'> | undefined): string => (category ? (guessOf(category.name)?.icon ?? SLOT_ICON[category.slot as tSlot] ?? '👕') : '👕');
+const typeIcon = (category: Pick<iCategory, 'icon' | 'name' | 'slot'> | undefined): string =>
+    category ? category.icon || (guessOf(category.name)?.icon ?? SLOT_ICON[category.slot as tSlot] ?? '👕') : '👕';
 
 /** What a type that someone typed in is most likely: its slot and warmth, from the name */
 const guessType = (name: string): { group: string; slot: tSlot; warmth: number } => {
