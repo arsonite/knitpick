@@ -55,6 +55,20 @@ export const getBaseViteConfig = (): UserConfig => {
                 },
             },
         },
+        // opencv.js only asks for these in node: the pre-bundle of the browser gets an empty module instead
+        optimizeDeps: {
+            esbuildOptions: {
+                plugins: [
+                    {
+                        name: 'knitpick-node-builtins',
+                        setup(build) {
+                            build.onResolve({ filter: /^(fs|path|crypto)$/ }, (args) => ({ namespace: 'knitpick-empty', path: args.path }));
+                            build.onLoad({ filter: /.*/, namespace: 'knitpick-empty' }, () => ({ contents: 'module.exports = {};', loader: 'js' }));
+                        },
+                    },
+                ],
+            },
+        },
         server: {
             // Loopback only by default: behind homepie the app is only reachable through its nginx, which handles the login
             host: clientHost,

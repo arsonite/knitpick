@@ -52,6 +52,10 @@
     background: var(--bg-primary);
     pointer-events: none;
 
+    // The status bar of a home screen app has white text: it needs a dark ground in the light mode too
+    body.light-mode & {
+        background: #0a0a0b;
+    }
     @media (min-width: 768px) {
         display: none;
     }

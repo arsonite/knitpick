@@ -1,7 +1,7 @@
 // A text field that offers what fits while typing. The offers are chips below the field (not a floating list, which a sheet would clip).
 
 // React imports
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 // Components
 import { Input } from '@/ui/Field';
@@ -24,6 +24,8 @@ const norm = (text: string) => text.trim().toLowerCase();
 
 export const Suggest = ({ icons, label, multi, onValue, options, placeholder, value }: iSuggestProps) => {
     const [open, setOpen] = useState(false);
+    // iOS blurs the field when a chip is touched, before the click: the chips must not go away under the finger
+    const choosing = useRef(false);
 
     const parts = multi ? value.split(',') : [value];
     const typing = norm(parts[parts.length - 1]);
@@ -46,7 +48,14 @@ export const Suggest = ({ icons, label, multi, onValue, options, placeholder, va
 
     const pick = (option: string) => {
         onValue(multi ? [...parts.slice(0, -1).map((part) => part.trim()), option].join(', ') : option);
+        choosing.current = false;
         setOpen(false);
+    };
+
+    const hold = () => {
+        choosing.current = true;
+        // A touch that turns into a scroll never clicks
+        window.setTimeout(() => (choosing.current = false), 600);
     };
 
     return (
@@ -62,7 +71,7 @@ export const Suggest = ({ icons, label, multi, onValue, options, placeholder, va
                     setOpen(true);
                 }}
                 onFocus={() => setOpen(true)}
-                onBlur={() => setOpen(false)}
+                onBlur={() => !choosing.current && setOpen(false)}
             />
             {open && offers.length > 0 && (
                 <div className='suggest__chips' role='listbox'>
@@ -73,7 +82,12 @@ export const Suggest = ({ icons, label, multi, onValue, options, placeholder, va
                             role='option'
                             aria-selected='false'
                             className='chip'
-                            onPointerDown={(event) => event.preventDefault()}
+                            onPointerDown={(event) => {
+                                event.preventDefault();
+                                hold();
+                            }}
+                            onTouchStart={hold}
+                            onMouseDown={(event) => event.preventDefault()}
                             onClick={() => pick(option)}
                         >
                             {icons?.[norm(option)] ? `${icons[norm(option)]} ${option}` : option}

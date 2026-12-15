@@ -24,6 +24,8 @@ import { scopedName } from '@teatype/sync';
 
 // Utility
 import { DEFAULT_WEIGHTS } from '@/tools/suggest';
+import { DEFAULT_CROP, sanitizeCrop } from '@/tools/cropParams';
+import type { iCropParams } from '@/tools/cropParams';
 import type { iWeights } from '@/tools/suggest';
 import type { iPlace } from '@/tools/weather';
 
@@ -36,10 +38,15 @@ interface iSettings {
     advanceState: boolean;
     /** A picture of a piece is looked at by CLIP (type, look) as soon as it is taken */
     analyze: boolean;
+    /** The back camera and the front camera each remembers its lens (the ultra wide, say) */
+    cameraBackId: string;
+    cameraFrontId: string;
     /** Which camera the camera starts with, the last one used */
     cameraFacing: 'environment' | 'user';
-    /** The exact camera of the device (the ultra wide, say), empty when only the side is known */
+    /** The exact camera of the device, empty when only the side is known */
     cameraId: string;
+    /** How a piece is cut out of its background */
+    crop: iCropParams;
     /** Sizes below XS and above XXL are offered in the size list */
     extraSizes: boolean;
     fahrenheit: boolean;
@@ -53,15 +60,17 @@ const DEFAULTS: iSettings = {
     accentColor: DEFAULT_ACCENT,
     advanceState: true,
     analyze: true,
+    cameraBackId: '',
     cameraFacing: 'environment',
+    cameraFrontId: '',
     cameraId: '',
+    crop: DEFAULT_CROP,
     extraSizes: false,
     fahrenheit: false,
     lightMode: false,
     place: null,
     weights: DEFAULT_WEIGHTS,
 };
-
 const weight = (value: unknown, fallback: number): number => (Number.isFinite(value) ? Math.min(3, Math.max(0, value as number)) : fallback);
 
 const sanitizePlace = (value: unknown): iPlace | null => {
@@ -73,8 +82,11 @@ const sanitize = (stored: Partial<iSettings>): iSettings => ({
     accentColor: sanitizeAccent(stored.accentColor, DEFAULT_ACCENT),
     advanceState: stored.advanceState ?? DEFAULTS.advanceState,
     analyze: stored.analyze ?? DEFAULTS.analyze,
+    cameraBackId: typeof stored.cameraBackId === 'string' ? stored.cameraBackId : '',
     cameraFacing: stored.cameraFacing === 'user' ? 'user' : 'environment',
+    cameraFrontId: typeof stored.cameraFrontId === 'string' ? stored.cameraFrontId : '',
     cameraId: typeof stored.cameraId === 'string' ? stored.cameraId : '',
+    crop: sanitizeCrop(stored.crop),
     extraSizes: stored.extraSizes ?? DEFAULTS.extraSizes,
     fahrenheit: stored.fahrenheit ?? DEFAULTS.fahrenheit,
     lightMode: stored.lightMode ?? DEFAULTS.lightMode,
@@ -121,4 +133,5 @@ const useSettings = () => {
 };
 
 export type { iSettings };
+export type tSettingsChange = <K extends keyof iSettings>(key: K, value: iSettings[K]) => void;
 export { DEFAULT_ACCENT, useSettings };

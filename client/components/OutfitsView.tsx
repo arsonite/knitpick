@@ -86,6 +86,7 @@ export const OutfitsView = ({ data, settings }: iOutfitsViewProps) => {
         });
         if (ok) {
             data.removeOutfit(id);
+            data.success(worn ? 'Outfit put away' : 'Outfit deleted');
         }
     };
 

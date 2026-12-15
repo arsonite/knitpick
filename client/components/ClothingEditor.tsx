@@ -18,32 +18,35 @@
 // React imports
 import { useMemo, useRef, useState } from 'react';
 
-// TeaType
-import { scopedName } from '@teatype/sync';
-
 // Components
 import { CameraSheet } from '@/components/CameraSheet';
+import { Cropper } from '@/components/Cropper';
+import { Gallery } from '@/components/Gallery';
+import type { iPicture } from '@/components/Gallery';
 import { Icon } from '@/components/Icon';
 import { Thumb } from '@/components/Thumb';
 import { Button } from '@/ui/Button';
 import { Input, Select, Textarea } from '@/ui/Field';
 import { Sheet, useConfirm } from '@/ui/Sheet';
 import { Suggest } from '@/ui/Suggest';
+import { TagInput } from '@/ui/TagInput';
 import { TypePicker } from '@/components/TypePicker';
 
 // Hooks
 import type { tKnitpick } from '@/hooks/useKnitpick';
-import type { iSettings } from '@/hooks/useSettings';
+import type { iSettings, tSettingsChange } from '@/hooks/useSettings';
 
 // Utility
 import { analyzePicture, describePiece, mergeTags, nameOf } from '@/tools/analyze';
 import type { iAnalysis } from '@/tools/analyze';
 import { colorName, dominantColor } from '@/tools/color';
+import type { iCropResult } from '@/tools/crop';
 import { makePictures } from '@/tools/files';
 import { sizeOptions } from '@/tools/sizes';
 import { brandOptions, materialOptions, tagOptions } from '@/tools/suggestions';
 import { tidy } from '@/tools/library';
 import { MATERIALS } from '@/tools/materials';
+import { recentTypes, rememberType } from '@/tools/recent';
 
 // Types
 import type { iClothing } from '@/types';
@@ -55,28 +58,12 @@ interface iClothingEditorProps {
     /** The piece to change, null to make a new one */
     clothing: iClothing | null;
     settings: iSettings;
+    onChange: tSettingsChange;
     onClose: () => void;
 }
 
-const RECENT_KEY = 'knitpick-recent-types';
-
-/** The types used last, newest first: the ones to offer first when adding */
-const recentTypes = (): string[] => {
-    try {
-        return JSON.parse(localStorage.getItem(scopedName(RECENT_KEY)) ?? '[]');
-    } catch {
-        return [];
-    }
-};
-
-const rememberType = (id: string | undefined) => {
-    if (id) {
-        localStorage.setItem(scopedName(RECENT_KEY), JSON.stringify([id, ...recentTypes().filter((other) => other !== id)].slice(0, 6)));
-    }
-};
-
 /** A piece is made or changed here: a picture, which is looked at on the device, and what is known about it */
-export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingEditorProps) => {
+export const ClothingEditor = ({ clothing, data, onChange, onClose, settings }: iClothingEditorProps) => {
     const confirm = useConfirm();
     const file = useRef<HTMLInputElement>(null);
     const [draft, setDraft] = useState<tDraft>(() => ({
@@ -91,8 +78,12 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
     const [busy, setBusy] = useState(false);
     const [shooting, setShooting] = useState(false);
     const [enriching, setEnriching] = useState(false);
+    // The index of the picture the gallery opens on, the picture that is cut out
+    const [viewing, setViewing] = useState<number | null>(null);
+    const [cropping, setCropping] = useState<iPicture | null>(null);
     const away = Boolean(draft.archived);
     const extra = data.clothingPhotos.rows.filter((photo) => photo.clothing === draft.id);
+    const pictures: iPicture[] = [{ id: '', image: draft.image ?? '' }, ...extra.map((photo) => ({ id: photo.id, image: photo.image ?? '' }))].filter((picture) => picture.image);
 
     const names = (rows: { name: string }[]) => rows.map((row) => row.name);
     const moreBrands = useMemo(() => brandOptions(data.clothes.rows.map((row) => row.brand), names(data.brands.rows)), [data.clothes.rows, data.brands.rows]);
@@ -166,6 +157,7 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
             data.addClothing(row);
         }
         rememberType(draft.category);
+        data.success(id ? 'Saved' : 'Added to the wardrobe');
         onClose();
     };
 
@@ -179,13 +171,52 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
         });
         if (ok) {
             data.removeClothing([draft.id]);
+            data.success('Piece deleted');
             onClose();
         }
     };
 
     const vault = () => {
         data.archiveClothing([draft.id], !away);
+        data.success(away ? 'Taken out of the vault' : 'Put in the vault');
         onClose();
+    };
+
+    /** The picture and its small version change places with the main ones, at once: they are not part of what Save keeps */
+    const makeMain = (picture: iPicture) => {
+        const photo = extra.find((row) => row.id === picture.id);
+        if (!photo) {
+            return;
+        }
+        const old = { image: draft.image, thumbnail: draft.thumbnail };
+        setDraft((current) => ({ ...current, image: photo.image, thumbnail: photo.thumbnail }));
+        if (draft.id) {
+            data.clothes.patch(draft.id, { image: photo.image, thumbnail: photo.thumbnail });
+        }
+        data.clothingPhotos.patch(photo.id, old);
+        setViewing(0);
+        data.success('New main picture');
+    };
+
+    const applyCrop = async (picture: iPicture, result: iCropResult) => {
+        setBusy(true);
+        try {
+            const made = await makePictures(result.blob, result.transparent ? 'image/png' : 'image/jpeg');
+            if (picture.id) {
+                data.clothingPhotos.patch(picture.id, made);
+            } else {
+                setDraft((current) => ({ ...current, ...made }));
+                if (draft.id) {
+                    data.clothes.patch(draft.id, made);
+                }
+            }
+            setCropping(null);
+            data.success('Picture cut out');
+        } catch (error) {
+            data.onError(error);
+        } finally {
+            setBusy(false);
+        }
     };
 
     /** The piece is saved as it is so the camera adds to what is shown here, then the editor takes over what the camera found */
@@ -226,7 +257,9 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
             <fieldset className='form editor__body' disabled={away}>
                 {away && <p className='editor__archived'>In the vault: put away, kept for what was logged with it, and not suggested. Take it out to change it.</p>}
                 <div className='form__picture'>
-                    <Thumb image={draft.thumbnail} name={draft.name} size='large' />
+                    <button type='button' className='picture-button' aria-label='View the pictures' disabled={!draft.image} onClick={() => setViewing(0)}>
+                        <Thumb image={draft.thumbnail} name={draft.name} size='large' />
+                    </button>
                     <div className='form__picture-actions'>
                         <Button size='small' icon={<Icon name='camera' />} disabled={busy} onClick={() => setShooting(true)}>
                             Camera
@@ -234,6 +267,11 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
                         <Button size='small' icon={<Icon name='image' />} disabled={busy} onClick={() => file.current?.click()}>
                             Photos
                         </Button>
+                        {draft.image && (
+                            <Button size='small' icon={<Icon name='scan' />} disabled={busy} onClick={() => setCropping({ id: '', image: draft.image ?? '' })}>
+                                Crop
+                            </Button>
+                        )}
                         {draft.image && (
                             <Button size='small' disabled={busy} onClick={() => setDraft({ ...draft, embedding: '', image: '', thumbnail: '' })}>
                                 Remove
@@ -258,9 +296,11 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
                 </div>
                 {extra.length > 0 && (
                     <div className='strip' aria-label='More pictures of this piece'>
-                        {extra.map((photo) => (
+                        {extra.map((photo, index) => (
                             <span key={photo.id} className='strip__photo'>
-                                <Thumb image={photo.thumbnail} name={draft.name} size='fill' />
+                                <button type='button' className='picture-button' aria-label='View this picture' onClick={() => setViewing(index + 1)}>
+                                    <Thumb image={photo.thumbnail} name={draft.name} size='fill' />
+                                </button>
                                 <button type='button' className='strip__remove' aria-label='Remove this picture' onClick={() => data.clothingPhotos.remove([photo.id])}>
                                     <Icon name='close' size={12} />
                                 </button>
@@ -318,7 +358,7 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
                         onChange={(event) => setDraft({ ...draft, price: Math.max(0, parseFloat(event.target.value) || 0) })}
                     />
                 </div>
-                <Suggest multi label='Tags' placeholder='Comma separated, e.g. striped, summer' options={moreTags} value={draft.tags ?? ''} onValue={(tags) => setDraft({ ...draft, tags })} />
+                <TagInput label='Tags' options={moreTags} value={draft.tags ?? ''} onValue={(tags) => setDraft({ ...draft, tags })} />
                 <Textarea label='Notes' rows={2} value={draft.notes ?? ''} onChange={(event) => setDraft({ ...draft, notes: event.target.value })} />
             </fieldset>
             {shooting && (
@@ -330,6 +370,26 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
                 />
             )}
             {enriching && <CameraSheet data={data} settings={settings} enrich={draft as iClothing} onClose={enriched} />}
+            {viewing !== null && draft.image && (
+                <Gallery
+                    name={draft.name}
+                    pictures={pictures}
+                    start={viewing}
+                    onClose={() => setViewing(null)}
+                    onCrop={setCropping}
+                    onMakeMain={makeMain}
+                    onRemove={(picture) => data.clothingPhotos.remove([picture.id])}
+                />
+            )}
+            {cropping && (
+                <Cropper
+                    params={settings.crop}
+                    source={cropping.image}
+                    onApply={(result) => void applyCrop(cropping, result)}
+                    onClose={() => setCropping(null)}
+                    onDefault={(params) => onChange('crop', params)}
+                />
+            )}
         </Sheet>
     );
 };

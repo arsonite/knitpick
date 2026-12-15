@@ -86,6 +86,7 @@ export const OutfitBuilder = ({ data, outfit, start = [], onClose }: iOutfitBuil
         } else {
             data.addOutfit({ archived: false, embedding: '', image: '', name: label, notes, thumbnail: '' }, ordered);
         }
+        data.success(outfit ? 'Outfit saved' : 'Outfit created');
         onClose();
     };
 

@@ -17,6 +17,12 @@ interface iChoice {
     id: string;
 }
 
+/** The lens each side of the device was last used with */
+interface iSaved {
+    back: string;
+    front: string;
+}
+
 // 4:3 is the whole sensor of a phone, a 16:9 or square format is a crop of it, which is what looks zoomed in
 const SIZE = { height: { ideal: 1440 }, width: { ideal: 1920 } };
 
@@ -25,7 +31,7 @@ const describe = (error: unknown): tState => {
     return name === 'NotAllowedError' || name === 'SecurityError' ? 'denied' : 'missing';
 };
 
-const isFront = (label: string): boolean => /front|user|facetime/i.test(label);
+const isFront = (label: string): boolean => /front|user|facetime|desk view/i.test(label);
 
 /** The usual back camera first, then wider and longer ones, the front camera last */
 const rank = (lens: iLens): number => {
@@ -55,10 +61,12 @@ const lensesOf = (devices: MediaDeviceInfo[]): iLens[] =>
         }))
         .sort((a, b) => rank(a) - rank(b));
 
-const useCamera = (preferredId: string, initial: tFacing, onChoose?: (choice: iChoice) => void) => {
+const useCamera = (preferredId: string, initial: tFacing, saved: iSaved, onChoose?: (choice: iChoice) => void) => {
     const video = useRef<HTMLVideoElement>(null);
     const stream = useRef<MediaStream | null>(null);
     const current = useRef<Partial<iChoice>>({ facing: initial, id: preferredId || undefined });
+    const remembered = useRef(saved);
+    remembered.current = saved;
     const [state, setState] = useState<tState>('starting');
     const [lenses, setLenses] = useState<iLens[]>([]);
     const [active, setActive] = useState('');
@@ -133,16 +141,30 @@ const useCamera = (preferredId: string, initial: tFacing, onChoose?: (choice: iC
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    /** The next camera of the device, around */
+    const choose = useCallback(
+        async (facing: tFacing, lens?: iLens) => {
+            onChoose?.({ facing, id: lens?.id ?? '' });
+            await start({ facing, id: lens?.id });
+        },
+        [onChoose, start],
+    );
+
+    /** The other side of the device: the front cameras when it is on a back one, and the other way round. Each side comes back to the lens it had. */
+    const flip = useCallback(async () => {
+        const facing: tFacing = current.current.facing === 'user' ? 'environment' : 'user';
+        const group = lenses.filter((lens) => lens.front === (facing === 'user'));
+        const remember = facing === 'user' ? remembered.current.front : remembered.current.back;
+        await choose(facing, group.find((lens) => lens.id === remember) ?? group[0]);
+    }, [choose, lenses]);
+
+    /** The next lens on the same side (the wide, the ultra wide, the tele of the back cameras), around */
     const next = useCallback(async () => {
-        if (lenses.length < 2) {
-            return;
+        const facing = current.current.facing ?? 'environment';
+        const group = lenses.filter((lens) => lens.front === (facing === 'user'));
+        if (group.length > 1) {
+            await choose(facing, group[(Math.max(0, group.findIndex((lens) => lens.id === active)) + 1) % group.length]);
         }
-        const target = lenses[(Math.max(0, lenses.findIndex((lens) => lens.id === active)) + 1) % lenses.length];
-        const choice = { facing: target.front ? 'user' : 'environment', id: target.id } as iChoice;
-        onChoose?.(choice);
-        await start(choice);
-    }, [active, lenses, onChoose, start]);
+    }, [active, choose, lenses]);
 
     const retry = useCallback(() => start(current.current), [start]);
 
@@ -164,10 +186,11 @@ const useCamera = (preferredId: string, initial: tFacing, onChoose?: (choice: iC
         [],
     );
 
-    const index = lenses.findIndex((lens) => lens.id === active);
+    const lens = lenses.find((item) => item.id === active) ?? null;
+    const group = lenses.filter((item) => item.front === mirrored);
 
-    return { capture, lens: lenses[index] ?? null, lenses, mirrored, next, position: index + 1, retry, state, video };
+    return { capture, flip, lens, lenses: group, mirrored, next, position: group.findIndex((item) => item.id === active) + 1, retry, state, video };
 };
 
-export type { iChoice, tFacing };
+export type { iChoice, iSaved, tFacing };
 export { useCamera };

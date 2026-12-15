@@ -18,7 +18,7 @@ interface iItem {
     label: string;
 }
 
-type tCameraMode = 'clothing' | 'log' | 'pieces' | 'scan';
+type tCameraMode = 'clothing' | 'log' | 'scan';
 
 interface iDockProps {
     /** The page that is open */
@@ -30,8 +30,7 @@ interface iDockProps {
 
 /** What the camera takes a picture for, chosen by holding its button */
 const MODES: { description: string; icon: tIconName; id: tCameraMode; label: string }[] = [
-    { description: 'One piece, as many pictures of it as you like', icon: 'plus', id: 'clothing', label: 'New clothing' },
-    { description: 'Every picture is a new piece', icon: 'layers', id: 'pieces', label: 'Pieces' },
+    { description: 'Every picture is a new piece, hold the shutter to add more pictures to one', icon: 'plus', id: 'clothing', label: 'New clothing' },
     { description: 'Photo of what you wear today', icon: 'sun', id: 'log', label: 'Outfit of the day' },
     { description: 'See what you own that fits', icon: 'scan', id: 'scan', label: 'Scan a piece in a shop' },
 ];
@@ -155,7 +154,7 @@ export const Dock = ({ current, onCamera, onGo, sync }: iDockProps) => {
                             onCamera();
                         }}
                     >
-                        <Icon name='camera' size={28} />
+                        <Icon name='aperture' size={32} />
                     </button>
                     {MAIN.right.map(button)}
                     <button

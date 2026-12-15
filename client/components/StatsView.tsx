@@ -45,7 +45,8 @@ const Bars = ({ rows }: iBarsProps) => {
     );
 };
 
-const money = (value: number): string => value.toLocaleString(undefined, { maximumFractionDigits: 2, minimumFractionDigits: value < 100 ? 2 : 0 });
+const money = (value: number): string =>
+    value.toLocaleString(undefined, { currency: 'EUR', maximumFractionDigits: 2, minimumFractionDigits: value < 100 ? 2 : 0, style: 'currency' });
 
 /** How the wardrobe is used: what is worn most, what costs what per wear and what was never worn */
 export const StatsView = ({ data }: { data: tKnitpick }) => {

@@ -17,6 +17,7 @@
 
 // TeaType
 import { fileUrl as urlOf, shrink } from '@teatype/toolkit/image';
+import type { tImageType } from '@teatype/toolkit/image';
 
 // API
 import { ROOT } from '@/api';
@@ -36,10 +37,10 @@ interface iPictures {
 const THUMBNAIL = 320;
 const IMAGE = 1280;
 
-/** The two sizes of a picture as data URLs. The server turns them into raw files when the row is synced. */
-const makePictures = async (file: Blob): Promise<iPictures> => ({
-    thumbnail: await shrink(file, { maxSize: THUMBNAIL, quality: 0.8, type: 'image/jpeg' }),
-    image: await shrink(file, { maxSize: IMAGE, quality: 0.82, type: 'image/jpeg' }),
+/** The two sizes of a picture as data URLs. The server turns them into raw files when the row is synced. PNG keeps what is transparent. */
+const makePictures = async (file: Blob, type: tImageType = 'image/jpeg'): Promise<iPictures> => ({
+    thumbnail: await shrink(file, { maxSize: THUMBNAIL, quality: 0.8, type }),
+    image: await shrink(file, { maxSize: IMAGE, quality: 0.82, type }),
 });
 
 /**

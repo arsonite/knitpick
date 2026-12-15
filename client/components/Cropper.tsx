@@ -1,0 +1,198 @@
+// A picture cut out of its background on the device: look at the result, change how it is cut, and keep it only when it is right
+
+// React imports
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+// Components
+import { Icon } from '@/components/Icon';
+import { Button } from '@/ui/Button';
+import { Segmented, Slider } from '@/ui/Field';
+import { Sheet } from '@/ui/Sheet';
+
+// Utility
+import { cutOut, warmUpCrop } from '@/tools/crop';
+import type { iCropResult } from '@/tools/crop';
+import { DEFAULT_CROP, LIMITS } from '@/tools/cropParams';
+import type { iCropParams, tBackground } from '@/tools/cropParams';
+import { fileUrl } from '@/tools/files';
+
+interface iCropperProps {
+    /** Keeps the cut picture */
+    onApply: (result: iCropResult) => void;
+    onClose: () => void;
+    /** Makes the parameters the default of every crop */
+    onDefault: (params: iCropParams) => void;
+    params: iCropParams;
+    /** The picture: a path of the server or a data URL */
+    source: string;
+}
+
+type tNumeric = keyof typeof LIMITS;
+
+const SLIDERS: { formatValue?: (value: number) => string; key: tNumeric; label: string; step?: number }[] = [
+    { key: 'iterations', label: 'GrabCut rounds' },
+    { formatValue: (value) => `${value} %`, key: 'margin', label: 'Border taken as background' },
+    { formatValue: (value) => `${value} px`, key: 'tidy', label: 'Remove specks and holes' },
+    { formatValue: (value) => `${value} px`, key: 'feather', label: 'Soft edge' },
+    { formatValue: (value) => `${value} %`, key: 'padding', label: 'Air around the piece' },
+    { formatValue: (value) => `${value} px`, key: 'size', label: 'Working size', step: 40 },
+];
+
+const BACKGROUNDS: { label: string; value: tBackground }[] = [
+    { label: 'White', value: 'white' },
+    { label: 'Transparent', value: 'transparent' },
+    { label: 'Keep it', value: 'original' },
+];
+
+export const Cropper = ({ onApply, onClose, onDefault, params: initial, source }: iCropperProps) => {
+    const [params, setParams] = useState(initial);
+    const [result, setResult] = useState<iCropResult | null>(null);
+    const [preview, setPreview] = useState('');
+    const [state, setState] = useState<'failed' | 'loading' | 'working' | 'done'>('loading');
+    const [message, setMessage] = useState('');
+    const [open, setOpen] = useState(false);
+    const [saved, setSaved] = useState(false);
+    const picture = useRef<Promise<Blob> | null>(null);
+    // A newer run makes the older one's answer worthless
+    const run = useRef(0);
+
+    const loadSource = useCallback(() => {
+        picture.current ??= fetch(fileUrl(source)).then((response) => {
+            if (!response.ok) {
+                throw new Error('The picture cannot be loaded');
+            }
+            return response.blob();
+        });
+        return picture.current;
+    }, [source]);
+
+    const cut = useCallback(
+        async (settings: iCropParams) => {
+            const mine = ++run.current;
+            setState('working');
+            setMessage('');
+            try {
+                const answer = await cutOut(await loadSource(), settings);
+                if (mine === run.current) {
+                    setResult(answer);
+                    setState('done');
+                }
+            } catch (error) {
+                if (mine === run.current) {
+                    setMessage(error instanceof Error ? error.message : 'The picture could not be cut out');
+                    setResult(null);
+                    setState('failed');
+                }
+            }
+        },
+        [loadSource],
+    );
+
+    useEffect(() => {
+        void warmUpCrop();
+        void cut(initial);
+        // Once, the parameters are cut again by hand
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    useEffect(() => {
+        if (!result) {
+            setPreview('');
+            return;
+        }
+        const url = URL.createObjectURL(result.blob);
+        setPreview(url);
+        return () => URL.revokeObjectURL(url);
+    }, [result]);
+
+    const set = <K extends keyof iCropParams>(key: K, value: iCropParams[K]) => {
+        setParams((current) => ({ ...current, [key]: value }));
+        setSaved(false);
+    };
+
+    const busy = state === 'loading' || state === 'working';
+
+    return (
+        <Sheet
+            full
+            title='Crop'
+            onClose={onClose}
+            footer={
+                <>
+                    <Button onClick={onClose}>Cancel</Button>
+                    <span className='grow' />
+                    <Button theme='filled' disabled={!result || busy} onClick={() => result && onApply(result)}>
+                        Use this
+                    </Button>
+                </>
+            }
+        >
+            <div className='form crop'>
+                <div className='crop__views'>
+                    <figure>
+                        <img src={fileUrl(source)} alt='Before' />
+                        <figcaption>Before</figcaption>
+                    </figure>
+                    <figure className={result?.transparent ? 'crop__checker' : ''}>
+                        {preview && state !== 'failed' && <img src={preview} alt='After' />}
+                        {busy && (
+                            <span className='crop__busy'>
+                                <Icon name='sparkle' size={22} />
+                                {state === 'loading' ? 'Getting ready …' : 'Cutting out …'}
+                            </span>
+                        )}
+                        {state === 'failed' && <span className='crop__busy'>{message}</span>}
+                        <figcaption>After{result ? ` · ${result.width}×${result.height}` : ''}</figcaption>
+                    </figure>
+                </div>
+
+                <div className='crop__actions'>
+                    <Button icon={<Icon name='shuffle' />} disabled={busy} onClick={() => void cut(params)}>
+                        Cut again
+                    </Button>
+                    <Button aria-expanded={open} icon={<Icon name={open ? 'chevron-down' : 'chevron-right'} />} onClick={() => setOpen((value) => !value)}>
+                        Parameters
+                    </Button>
+                </div>
+
+                {open && (
+                    <div className='crop__params'>
+                        <Segmented label='Background' value={params.background} options={BACKGROUNDS} onChange={(value) => set('background', value)} />
+                        {SLIDERS.map((slider) => (
+                            <Slider
+                                key={slider.key}
+                                label={slider.label}
+                                formatValue={slider.formatValue}
+                                min={LIMITS[slider.key][0]}
+                                max={LIMITS[slider.key][1]}
+                                step={slider.step}
+                                value={params[slider.key]}
+                                onChange={(value) => set(slider.key, value)}
+                            />
+                        ))}
+                        <div className='crop__actions'>
+                            <Button
+                                disabled={saved}
+                                onClick={() => {
+                                    onDefault(params);
+                                    setSaved(true);
+                                }}
+                            >
+                                {saved ? 'Saved as default' : 'Save as default'}
+                            </Button>
+                            <Button
+                                onClick={() => {
+                                    setParams(DEFAULT_CROP);
+                                    setSaved(false);
+                                }}
+                            >
+                                Factory settings
+                            </Button>
+                        </div>
+                        <p className='muted'>A different setting only changes the next cut: press “Cut again”.</p>
+                    </div>
+                )}
+            </div>
+        </Sheet>
+    );
+};

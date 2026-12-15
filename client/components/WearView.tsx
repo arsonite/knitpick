@@ -22,6 +22,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useParam } from '@teatype/hooks/useRoute';
 
 // Components
+import { Cropper } from '@/components/Cropper';
 import { Icon } from '@/components/Icon';
 import { Thumb } from '@/components/Thumb';
 import { Button } from '@/ui/Button';
@@ -30,7 +31,7 @@ import { Sheet, useConfirm } from '@/ui/Sheet';
 
 // Hooks
 import type { tKnitpick } from '@/hooks/useKnitpick';
-import type { iSettings } from '@/hooks/useSettings';
+import type { iSettings, tSettingsChange } from '@/hooks/useSettings';
 import type { iWearLog } from '@/types';
 import { useWeather } from '@/hooks/useWeather';
 
@@ -41,6 +42,7 @@ import { weatherLine } from '@/tools/weather';
 
 interface iWearViewProps {
     data: tKnitpick;
+    onChange: tSettingsChange;
     settings: iSettings;
 }
 
@@ -50,7 +52,7 @@ interface iEditorProps extends iWearViewProps {
     onClose: () => void;
 }
 
-const WearEditor = ({ data, log, onClose, settings }: iEditorProps) => {
+const WearEditor = ({ data, log, onChange, onClose, settings }: iEditorProps) => {
     const { weather } = useWeather(settings.place);
     const file = useRef<HTMLInputElement>(null);
     const [date, setDate] = useState(log?.date ?? today());
@@ -58,6 +60,7 @@ const WearEditor = ({ data, log, onClose, settings }: iEditorProps) => {
     const [picked, setPicked] = useState<string[]>(() => (log ? data.wearItems.rows.filter((item) => item.log === log.id).map((item) => item.clothing) : []));
     const [notes, setNotes] = useState(log?.notes ?? '');
     const [photo, setPhoto] = useState(log?.photo ?? '');
+    const [cropping, setCropping] = useState(false);
     const [query, setQuery] = useState('');
 
     const pieces = useMemo(() => {
@@ -134,6 +137,11 @@ const WearEditor = ({ data, log, onClose, settings }: iEditorProps) => {
                             {photo ? 'Change photo' : 'Add a photo'}
                         </Button>
                         {photo && (
+                            <Button size='small' icon={<Icon name='scan' />} onClick={() => setCropping(true)}>
+                                Crop
+                            </Button>
+                        )}
+                        {photo && (
                             <Button size='small' onClick={() => setPhoto('')}>
                                 Remove
                             </Button>
@@ -155,12 +163,26 @@ const WearEditor = ({ data, log, onClose, settings }: iEditorProps) => {
                 </div>
                 <Textarea label='Notes' rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} />
             </div>
+            {cropping && (
+                <Cropper
+                    params={settings.crop}
+                    source={photo}
+                    onApply={(result) => {
+                        makePictures(result.blob, result.transparent ? 'image/png' : 'image/jpeg').then(({ image }) => {
+                            setPhoto(image);
+                            setCropping(false);
+                        }, data.onError);
+                    }}
+                    onClose={() => setCropping(false)}
+                    onDefault={(params) => onChange('crop', params)}
+                />
+            )}
         </Sheet>
     );
 };
 
 /** What was worn on which day, newest first */
-export const WearView = ({ data, settings }: iWearViewProps) => {
+export const WearView = ({ data, onChange, settings }: iWearViewProps) => {
     const confirm = useConfirm();
     const [adding, setAdding] = useState(false);
     const [open, setOpen] = useState<string | null>(null);
@@ -186,6 +208,7 @@ export const WearView = ({ data, settings }: iWearViewProps) => {
         const ok = await confirm({ title: 'Delete entry', message: 'The wears of this entry are not counted any more. The state of the pieces stays as it is.', confirmText: 'Delete', variant: 'danger' });
         if (ok) {
             data.removeLog(id);
+            data.success('Entry deleted');
         }
     };
 
@@ -252,8 +275,8 @@ export const WearView = ({ data, settings }: iWearViewProps) => {
                 </section>
             ))}
 
-            {adding && <WearEditor data={data} settings={settings} onClose={() => setAdding(false)} />}
-            {editing && <WearEditor key={editing.id} data={data} log={editing} settings={settings} onClose={() => setEditId('')} />}
+            {adding && <WearEditor data={data} settings={settings} onChange={onChange} onClose={() => setAdding(false)} />}
+            {editing && <WearEditor key={editing.id} data={data} log={editing} settings={settings} onChange={onChange} onClose={() => setEditId('')} />}
         </div>
     );
 };

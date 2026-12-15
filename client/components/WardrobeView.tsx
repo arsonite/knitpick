@@ -28,16 +28,21 @@ import { Thumb } from '@/components/Thumb';
 import { Button } from '@/ui/Button';
 import { Select, Segmented } from '@/ui/Field';
 import { useConfirm } from '@/ui/Sheet';
+import { TypePicker } from '@/components/TypePicker';
 
 // Hooks
 import type { tKnitpick } from '@/hooks/useKnitpick';
-import type { iSettings } from '@/hooks/useSettings';
+import type { iSettings, tSettingsChange } from '@/hooks/useSettings';
+
+// Utility
+import { recentTypes } from '@/tools/recent';
 
 // Types
 import type { iClothing } from '@/types';
 
 interface iWardrobeViewProps {
     data: tKnitpick;
+    onChange: tSettingsChange;
     settings: iSettings;
 }
 
@@ -57,7 +62,7 @@ const matches = (clothing: iClothing, query: string, type: string, state: string
 };
 
 /** All pieces as pictures: search, filter by type and state, and the care of what is worn */
-export const WardrobeView = ({ data, settings }: iWardrobeViewProps) => {
+export const WardrobeView = ({ data, onChange, settings }: iWardrobeViewProps) => {
     const confirm = useConfirm();
     const [query, setQuery] = useParam('q');
     const [type, setType] = useParam('type');
@@ -72,6 +77,10 @@ export const WardrobeView = ({ data, settings }: iWardrobeViewProps) => {
     const vaulted = visible.filter((clothing) => clothing.archived);
     const shown = inVault ? vaulted : active;
     const chosen = data.clothes.rows.filter((clothing) => selected.includes(clothing.id));
+    const recent = recentTypes()
+        .map((id) => data.categoryById.get(id))
+        .filter((category): category is NonNullable<typeof category> => Boolean(category))
+        .slice(0, 3);
 
     const stopSelecting = () => {
         setSelecting(false);
@@ -133,12 +142,7 @@ export const WardrobeView = ({ data, settings }: iWardrobeViewProps) => {
 
             <div className='filters'>
                 <input className='search' type='search' placeholder='Search' aria-label='Search' value={query} onChange={(event) => setQuery(event.target.value)} />
-                <Select
-                    aria-label='Type'
-                    value={type}
-                    options={[{ label: 'All types', value: '' }, ...data.categoryList.map((category) => ({ label: category.name, value: category.id })), { label: 'No type', value: '-' }]}
-                    onChange={(event) => setType(event.target.value)}
-                />
+                <TypePicker compact any='All types' label='Type' categories={data.categoryList} recent={recent} value={type} onChange={setType} />
                 <Select
                     aria-label='State'
                     value={state}
@@ -213,7 +217,7 @@ export const WardrobeView = ({ data, settings }: iWardrobeViewProps) => {
                 </>
             )}
 
-            {editing && <ClothingEditor key={editing === 'new' ? 'new' : editing.id} clothing={editing === 'new' ? null : editing} data={data} settings={settings} onClose={() => setEditing(null)} />}
+            {editing && <ClothingEditor key={editing === 'new' ? 'new' : editing.id} clothing={editing === 'new' ? null : editing} data={data} settings={settings} onChange={onChange} onClose={() => setEditing(null)} />}
         </div>
     );
 };

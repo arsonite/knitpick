@@ -41,6 +41,7 @@ import { ConfirmProvider } from '@/ui/Sheet';
 import { STORED_KEYS, useKnitpick } from '@/hooks/useKnitpick';
 import type { tStored } from '@/hooks/useKnitpick';
 import { useSettings } from '@/hooks/useSettings';
+import { useViewport } from '@/hooks/useViewport';
 import type { iChoice } from '@/hooks/useCamera';
 
 // Utility
@@ -53,10 +54,11 @@ const VIEWS: tView[] = ['today', 'wardrobe', 'outfits', 'log', 'stats', 'scan', 
 
 const viewOf = (name: string | undefined): tView => VIEWS.find((view) => view === name) ?? 'today';
 
-const modeOf = (name: string | null): tCameraMode => (name === 'log' || name === 'scan' || name === 'pieces' ? name : 'clothing');
+const modeOf = (name: string | null): tCameraMode => (name === 'log' || name === 'scan' ? name : 'clothing');
 
 const Knitpick = ({ stored }: { stored: tStored }) => {
     const toast = useTeaToast('top-center');
+    useViewport();
     const data = useKnitpick(toast, stored);
     // Where the app is lives in the address, a reload (or a phone that reloads the page) lands on the same page
     const route = useRoute();
@@ -88,6 +90,7 @@ const Knitpick = ({ stored }: { stored: tStored }) => {
         (choice: iChoice) => {
             change('cameraFacing', choice.facing);
             change('cameraId', choice.id);
+            change(choice.facing === 'user' ? 'cameraFrontId' : 'cameraBackId', choice.id);
         },
         [change],
     );
@@ -113,9 +116,9 @@ const Knitpick = ({ stored }: { stored: tStored }) => {
                 {ready && !settingsOpen && (
                     <>
                         {view === 'today' && <TodayView data={data} settings={settings} onChange={change} />}
-                        {view === 'wardrobe' && <WardrobeView data={data} settings={settings} />}
+                        {view === 'wardrobe' && <WardrobeView data={data} settings={settings} onChange={change} />}
                         {view === 'outfits' && <OutfitsView data={data} settings={settings} />}
-                        {view === 'log' && <WearView data={data} settings={settings} />}
+                        {view === 'log' && <WearView data={data} settings={settings} onChange={change} />}
                         {view === 'stats' && <StatsView data={data} />}
                         {view === 'laundry' && <LaundryView data={data} />}
                         {view === 'scan' && <ScanView data={data} settings={settings} incoming={incoming} onChange={change} onTaken={() => setIncoming(null)} />}
@@ -141,7 +144,7 @@ const Knitpick = ({ stored }: { stored: tStored }) => {
                     }}
                 />
             )}
-            {editing && <ClothingEditor clothing={editing} data={data} settings={settings} onClose={() => setEditing(null)} />}
+            {editing && <ClothingEditor clothing={editing} data={data} settings={settings} onChange={change} onClose={() => setEditing(null)} />}
 
             <TeaToastContainer toasts={toast.toasts} onRemove={toast.removeToast} position={toast.position} />
         </div>

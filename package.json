@@ -12,6 +12,7 @@
     },
     "dependencies": {
         "@huggingface/transformers": "^3.7.0",
+        "@techstark/opencv-js": "4.10.0-release.1",
         "react": "^19.0.0",
         "react-dom": "^19.0.0"
     },

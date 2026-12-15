@@ -18,6 +18,7 @@
 // Drawn as SVG: the text symbols (✓ ✕) turn into colour emoji on iOS
 const PATHS = {
     'arrow-left': <path d='M19 12H5M11 6l-6 6 6 6' />,
+    aperture: <path d='M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3l3.5 6.5M20.2 7.5H9M20.2 16.5L14.5 8M12 21l-3.5-6.5M3.8 16.5H15M3.8 7.5L9.5 16' />,
     camera: <path d='M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 10.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z' />,
     check: <path d='M5 12.5l4.5 4.5L19 7.5' />,
     'chevron-down': <path d='M6 9l6 6 6-6' />,
