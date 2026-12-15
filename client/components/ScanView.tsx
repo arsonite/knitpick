@@ -18,14 +18,15 @@
 // React imports
 import { useRef, useState } from 'react';
 
-// TeaType
-import { TeaButton } from '@teatype/components';
-
 // Components
+import { CameraSheet } from '@/components/CameraSheet';
+import { Icon } from '@/components/Icon';
 import { Thumb } from '@/components/Thumb';
+import { Button } from '@/ui/Button';
 
 // Hooks
 import type { tKnitpick } from '@/hooks/useKnitpick';
+import type { iSettings } from '@/hooks/useSettings';
 
 // Utility
 import { classify, embedImage } from '@/tools/clip';
@@ -51,18 +52,23 @@ interface iScan {
 
 const SIMILAR = 0.8; // Cosine of CLIP vectors: above it two pictures show about the same kind of thing
 
+interface iScanViewProps {
+    data: tKnitpick;
+    settings: iSettings;
+    onChange: <K extends keyof iSettings>(key: K, value: iSettings[K]) => void;
+}
+
 /** In a shop: a photo of a piece tells what you already own that looks like it and what you own to wear it with */
-export const ScanView = ({ data }: { data: tKnitpick }) => {
-    const camera = useRef<HTMLInputElement>(null);
+export const ScanView = ({ data, onChange, settings }: iScanViewProps) => {
     const file = useRef<HTMLInputElement>(null);
+    const [shooting, setShooting] = useState(false);
     const [busy, setBusy] = useState(false);
     const [status, setStatus] = useState('');
     const [scan, setScan] = useState<iScan | null>(null);
     const [search, setSearch] = useState<iSearchResult | null>(null);
     const [searchError, setSearchError] = useState('');
 
-    const run = async (files: FileList | null) => {
-        const picture = files?.[0];
+    const run = async (picture: Blob | null | undefined) => {
         if (!picture) {
             return;
         }
@@ -145,27 +151,26 @@ export const ScanView = ({ data }: { data: tKnitpick }) => {
             <p className='muted'>Photograph a piece in a shop. It is compared on this device to what you own, nothing of it is saved.</p>
 
             <div className='scan__actions'>
-                <TeaButton theme='filled' disabled={busy} onClick={() => camera.current?.click()}>
+                <Button theme='filled' icon={<Icon name='camera' />} disabled={busy} onClick={() => setShooting(true)}>
                     Take a photo
-                </TeaButton>
-                <TeaButton disabled={busy} onClick={() => file.current?.click()}>
+                </Button>
+                <Button icon={<Icon name='image' />} disabled={busy} onClick={() => file.current?.click()}>
                     Choose a picture
-                </TeaButton>
-                {[camera, file].map((reference, index) => (
-                    <input
-                        key={index}
-                        ref={reference}
-                        hidden
-                        type='file'
-                        accept='image/*'
-                        capture={index === 0 ? 'environment' : undefined}
-                        onChange={(event) => {
-                            void run(event.target.files);
-                            event.target.value = '';
-                        }}
-                    />
-                ))}
+                </Button>
+                <input
+                    ref={file}
+                    hidden
+                    type='file'
+                    accept='image/*'
+                    onChange={(event) => {
+                        void run(event.target.files?.[0]);
+                        event.target.value = '';
+                    }}
+                />
             </div>
+            {shooting && (
+                <CameraSheet data={data} settings={settings} onClose={() => setShooting(false)} onFacing={(facing) => onChange('cameraFacing', facing)} onShot={(picture) => void run(picture)} />
+            )}
             {status && <p className='muted'>{status}</p>}
 
             {scan && (
@@ -181,9 +186,9 @@ export const ScanView = ({ data }: { data: tKnitpick }) => {
                             ) : (
                                 <p className='muted'>{data.clothes.rows.some((clothing) => clothing.embedding) ? 'Nothing in the wardrobe looks much like it.' : 'Pieces added with a photo are compared. None has one yet.'}</p>
                             )}
-                            <TeaButton size='small' disabled={busy} onClick={() => void lookUp()}>
+                            <Button size='small' disabled={busy} onClick={() => void lookUp()}>
                                 Search the web
-                            </TeaButton>
+                            </Button>
                         </div>
                     </section>
 

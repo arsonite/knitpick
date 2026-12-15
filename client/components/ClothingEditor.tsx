@@ -19,20 +19,25 @@
 import { useRef, useState } from 'react';
 
 // TeaType
-import { TeaButton, TeaInput, TeaModal, TeaSelect, TeaTextarea, useConfirm } from '@teatype/components';
 import { scopedName } from '@teatype/sync';
 
 // Components
+import { CameraSheet } from '@/components/CameraSheet';
+import { Icon } from '@/components/Icon';
 import { Thumb } from '@/components/Thumb';
+import { Button } from '@/ui/Button';
+import { Input, Select, Textarea } from '@/ui/Field';
+import { Sheet, useConfirm } from '@/ui/Sheet';
 
 // Hooks
 import type { tKnitpick } from '@/hooks/useKnitpick';
 import type { iSettings } from '@/hooks/useSettings';
 
 // Utility
-import { analyzePicture } from '@/tools/analyze';
+import { analyzePicture, mergeTags } from '@/tools/analyze';
 import { colorName, dominantColor } from '@/tools/color';
 import { makePictures } from '@/tools/files';
+import { sizeOptions } from '@/tools/sizes';
 
 // Types
 import type { iClothing } from '@/types';
@@ -65,10 +70,9 @@ const rememberType = (id: string | undefined) => {
 };
 
 /** A piece is made or changed here: a picture, which is looked at on the device, and what is known about it */
-export const ClothingEditor = ({ clothing, data, settings, onClose }: iClothingEditorProps) => {
+export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingEditorProps) => {
     const confirm = useConfirm();
     const file = useRef<HTMLInputElement>(null);
-    const camera = useRef<HTMLInputElement>(null);
     const [draft, setDraft] = useState<tDraft>(() => ({
         category: '',
         color: '',
@@ -79,6 +83,7 @@ export const ClothingEditor = ({ clothing, data, settings, onClose }: iClothingE
     }));
     const [status, setStatus] = useState('');
     const [busy, setBusy] = useState(false);
+    const [shooting, setShooting] = useState(false);
     const away = Boolean(draft.archived);
 
     const types = data.categoryList;
@@ -87,8 +92,7 @@ export const ClothingEditor = ({ clothing, data, settings, onClose }: iClothingE
         .filter((category): category is NonNullable<typeof category> => Boolean(category))
         .slice(0, 3);
 
-    const pickImage = async (files: FileList | null) => {
-        const picture = files?.[0];
+    const pickImage = async (picture: Blob | null | undefined) => {
         if (!picture) {
             return;
         }
@@ -100,15 +104,16 @@ export const ClothingEditor = ({ clothing, data, settings, onClose }: iClothingE
             setStatus(settings.analyze ? 'Looking at it …' : '');
             const found = settings.analyze
                 ? await analyzePicture(image, types, (percent) => setStatus(`Loading the model for the first time: ${percent}%`))
-                : { color: (await dominantColor(image).catch(() => '')) || undefined, embedding: undefined, error: undefined, category: undefined, tags: [] as string[] };
+                : { color: (await dominantColor(image).catch(() => '')) || undefined, embedding: undefined, error: undefined, category: undefined, material: undefined, tags: [] as string[] };
             // What was typed while the picture was looked at stays
             setDraft((current) => ({
                 ...current,
                 category: current.category || found.category?.id || '',
                 color: found.color ?? current.color,
                 embedding: found.embedding ?? '',
+                material: current.material || found.material || '',
                 name: current.name || found.category?.name || '',
-                tags: [...new Set([...(current.tags ?? '').split(',').map((tag) => tag.trim()).filter(Boolean), ...found.tags])].join(', '),
+                tags: mergeTags(current.tags, found.tags),
             }));
             setStatus(found.error ? `The look could not be analyzed (${found.error}). Color and picture are saved.` : '');
         } catch (error) {
@@ -150,61 +155,56 @@ export const ClothingEditor = ({ clothing, data, settings, onClose }: iClothingE
     };
 
     return (
-        <TeaModal
-            isOpen
+        <Sheet
+            full
             title={draft.id ? 'Piece' : 'New piece'}
-            footer={
-                <div className='modal-actions'>
-                    {draft.id && (
-                        <TeaButton theme='danger' onClick={() => void remove()}>
-                            Delete
-                        </TeaButton>
-                    )}
-                    {draft.id && <TeaButton onClick={archive}>{away ? 'Unarchive' : 'Archive'}</TeaButton>}
-                    <span className='grow' />
-                    <TeaButton onClick={onClose}>Cancel</TeaButton>
-                    <TeaButton theme='filled' disabled={!draft.name.trim() || away || busy} onClick={save}>
-                        Save
-                    </TeaButton>
-                </div>
-            }
             onClose={onClose}
+            footer={
+                <>
+                    {draft.id && (
+                        <Button theme='danger' onClick={() => void remove()}>
+                            Delete
+                        </Button>
+                    )}
+                    {draft.id && <Button onClick={archive}>{away ? 'Unarchive' : 'Archive'}</Button>}
+                    <span className='grow' />
+                    <Button theme='filled' disabled={!draft.name.trim() || away || busy} onClick={save}>
+                        Save
+                    </Button>
+                </>
+            }
         >
             <fieldset className='form editor__body' disabled={away}>
                 {away && <p className='editor__archived'>Archived: kept for what was logged with it, and not suggested. Unarchive it to change it.</p>}
                 <div className='form__picture'>
                     <Thumb image={draft.thumbnail} name={draft.name} size='large' />
                     <div className='form__picture-actions'>
-                        <TeaButton size='small' disabled={busy} onClick={() => camera.current?.click()}>
-                            Take a photo
-                        </TeaButton>
-                        <TeaButton size='small' disabled={busy} onClick={() => file.current?.click()}>
-                            Choose a picture
-                        </TeaButton>
+                        <Button size='small' icon={<Icon name='camera' />} disabled={busy} onClick={() => setShooting(true)}>
+                            Camera
+                        </Button>
+                        <Button size='small' icon={<Icon name='image' />} disabled={busy} onClick={() => file.current?.click()}>
+                            Photos
+                        </Button>
                         {draft.image && (
-                            <TeaButton size='small' disabled={busy} onClick={() => setDraft({ ...draft, embedding: '', image: '', thumbnail: '' })}>
+                            <Button size='small' disabled={busy} onClick={() => setDraft({ ...draft, embedding: '', image: '', thumbnail: '' })}>
                                 Remove
-                            </TeaButton>
+                            </Button>
                         )}
                     </div>
-                    {[camera, file].map((reference, index) => (
-                        <input
-                            key={index}
-                            ref={reference}
-                            hidden
-                            type='file'
-                            accept='image/*'
-                            capture={index === 0 ? 'environment' : undefined}
-                            onChange={(event) => {
-                                void pickImage(event.target.files);
-                                event.target.value = '';
-                            }}
-                        />
-                    ))}
+                    <input
+                        ref={file}
+                        hidden
+                        type='file'
+                        accept='image/*'
+                        onChange={(event) => {
+                            void pickImage(event.target.files?.[0]);
+                            event.target.value = '';
+                        }}
+                    />
                 </div>
                 {status && <p className='muted form__hint'>{status}</p>}
 
-                <TeaInput label='Name' value={draft.name} autoFocus onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
+                <Input label='Name' value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
                 {!draft.category && !draft.id && recent.length > 0 && (
                     <div className='chips'>
                         {recent.map((category) => (
@@ -215,35 +215,42 @@ export const ClothingEditor = ({ clothing, data, settings, onClose }: iClothingE
                     </div>
                 )}
                 <div className='form form--row'>
-                    <TeaSelect
+                    <Select
                         label='Type'
                         value={draft.category ?? ''}
                         options={[{ label: 'No type', value: '' }, ...types.map((category) => ({ label: category.name, value: category.id }))]}
                         onChange={(event) => setDraft({ ...draft, category: event.target.value })}
                     />
-                    <TeaSelect
+                    <Select
                         label='State'
                         value={draft.worn_state ?? ''}
                         options={[{ label: 'No state', value: '' }, ...data.stateList.map((state) => ({ label: state.name, value: state.id }))]}
                         onChange={(event) => setDraft({ ...draft, worn_state: event.target.value || undefined })}
                     />
                 </div>
+                <div className='form form--row'>
+                    <Select
+                        label='Size'
+                        value={draft.size ?? ''}
+                        options={[{ label: 'No size', value: '' }, ...sizeOptions(settings.extraSizes, draft.size).map((size) => ({ label: size, value: size }))]}
+                        onChange={(event) => setDraft({ ...draft, size: event.target.value || undefined })}
+                    />
+                    <Input label='Material' value={draft.material ?? ''} onChange={(event) => setDraft({ ...draft, material: event.target.value })} />
+                </div>
                 <div className='form__group'>
                     <span className='form__label'>Color{draft.color ? ` · ${colorName(draft.color)}` : ''}</span>
                     <div className='accent-picker'>
                         <input type='color' value={draft.color || '#808080'} onChange={(event) => setDraft({ ...draft, color: event.target.value })} />
                         {draft.color && (
-                            <TeaButton size='small' onClick={() => setDraft({ ...draft, color: '' })}>
+                            <Button size='small' onClick={() => setDraft({ ...draft, color: '' })}>
                                 No color
-                            </TeaButton>
+                            </Button>
                         )}
                     </div>
                 </div>
                 <div className='form form--row'>
-                    <TeaInput label='Brand' value={draft.brand ?? ''} onChange={(event) => setDraft({ ...draft, brand: event.target.value })} />
-                    <TeaInput label='Material' value={draft.material ?? ''} onChange={(event) => setDraft({ ...draft, material: event.target.value })} />
-                    <TeaInput label='Size' value={draft.size ?? ''} onChange={(event) => setDraft({ ...draft, size: event.target.value })} />
-                    <TeaInput
+                    <Input label='Brand' value={draft.brand ?? ''} onChange={(event) => setDraft({ ...draft, brand: event.target.value })} />
+                    <Input
                         label='Price'
                         type='number'
                         inputMode='decimal'
@@ -253,9 +260,17 @@ export const ClothingEditor = ({ clothing, data, settings, onClose }: iClothingE
                         onChange={(event) => setDraft({ ...draft, price: Math.max(0, parseFloat(event.target.value) || 0) })}
                     />
                 </div>
-                <TeaInput label='Tags' placeholder='Comma separated, e.g. striped, summer' value={draft.tags ?? ''} onChange={(event) => setDraft({ ...draft, tags: event.target.value })} />
-                <TeaTextarea label='Notes' rows={2} value={draft.notes ?? ''} onChange={(event) => setDraft({ ...draft, notes: event.target.value })} />
+                <Input label='Tags' placeholder='Comma separated, e.g. striped, summer' value={draft.tags ?? ''} onChange={(event) => setDraft({ ...draft, tags: event.target.value })} />
+                <Textarea label='Notes' rows={2} value={draft.notes ?? ''} onChange={(event) => setDraft({ ...draft, notes: event.target.value })} />
             </fieldset>
-        </TeaModal>
+            {shooting && (
+                <CameraSheet
+                    data={data}
+                    settings={settings}
+                    onClose={() => setShooting(false)}
+                    onShot={(picture) => void pickImage(picture)}
+                />
+            )}
+        </Sheet>
     );
 };

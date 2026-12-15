@@ -18,11 +18,10 @@
 // React imports
 import { useCallback, useEffect, useState } from 'react';
 
-// TeaType
-import { TeaButton, TeaCheckbox, TeaInput, TeaSelect } from '@teatype/components';
-
 // Components
 import { Icon } from '@/components/Icon';
+import { Button } from '@/ui/Button';
+import { Input, Select, Switch } from '@/ui/Field';
 
 // Hooks
 import type { tKnitpick } from '@/hooks/useKnitpick';
@@ -66,17 +65,17 @@ export const PlaceField = ({ onChange, onError, place }: iPlaceFieldProps) => {
                 </p>
             )}
             <div className='setting-row'>
-                <TeaInput
+                <Input
                     aria-label='City'
                     placeholder='City'
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     onKeyDown={(event) => event.key === 'Enter' && void search()}
                 />
-                <TeaButton disabled={!query.trim()} onClick={() => void search()}>
+                <Button disabled={!query.trim()} onClick={() => void search()}>
                     Search
-                </TeaButton>
-                <TeaButton onClick={() => locate().then(onChange, onError)}>Use my location</TeaButton>
+                </Button>
+                <Button onClick={() => locate().then(onChange, onError)}>Use my location</Button>
             </div>
             {found.map((item) => (
                 <button
@@ -140,14 +139,14 @@ export const KeyField = ({ onError, onSaved, placeholder, provider }: iKeyFieldP
         <div className='setting-block'>
             <p className='muted'>{isSet === null ? 'The server cannot be reached.' : isSet ? 'A key is set.' : 'No key set.'}</p>
             <div className='setting-row'>
-                <TeaInput aria-label='Key' type='password' autoComplete='off' placeholder={placeholder} value={key} onChange={(event) => setKey(event.target.value)} />
-                <TeaButton theme='filled' disabled={!key.trim() || isSet === null} onClick={() => void save()}>
+                <Input aria-label='Key' type='password' autoComplete='off' placeholder={placeholder} value={key} onChange={(event) => setKey(event.target.value)} />
+                <Button theme='filled' disabled={!key.trim() || isSet === null} onClick={() => void save()}>
                     Save
-                </TeaButton>
+                </Button>
                 {isSet && (
-                    <TeaButton theme='danger' onClick={() => void forget()}>
+                    <Button theme='danger' onClick={() => void forget()}>
                         Remove
-                    </TeaButton>
+                    </Button>
                 )}
             </div>
         </div>
@@ -175,52 +174,52 @@ export const TypesEditor = ({ data }: { data: tKnitpick }) => {
             <p className='muted'>Wearing a piece moves it one state on. Only pieces in a clean state are suggested.</p>
             {data.stateList.map((state, index) => (
                 <div key={state.id} className='setting-row'>
-                    <TeaInput aria-label='Name' value={state.name} onChange={(event) => data.wornStates.patch(state.id, { name: event.target.value })} />
-                    <TeaCheckbox label='Clean' checked={state.clean !== false} onChange={(clean) => data.wornStates.patch(state.id, { clean })} />
-                    <button className='mini' disabled={index === 0} title='Earlier' onClick={() => move(index, -1)}>
+                    <Input aria-label='Name' value={state.name} onChange={(event) => data.wornStates.patch(state.id, { name: event.target.value })} />
+                    <Switch label='Clean' checked={state.clean !== false} onChange={(clean) => data.wornStates.patch(state.id, { clean })} />
+                    <button className='mini' disabled={index === 0} aria-label='Earlier' onClick={() => move(index, -1)}>
                         <Icon name='chevron-left' />
                     </button>
-                    <button className='mini' disabled={index === data.stateList.length - 1} title='Later' onClick={() => move(index, 1)}>
+                    <button className='mini' disabled={index === data.stateList.length - 1} aria-label='Later' onClick={() => move(index, 1)}>
                         <Icon name='chevron-right' />
                     </button>
-                    <button className='mini' disabled={usedStates.has(state.id)} title={usedStates.has(state.id) ? 'In use' : 'Delete'} onClick={() => data.wornStates.remove([state.id])}>
+                    <button className='mini' disabled={usedStates.has(state.id)} aria-label={usedStates.has(state.id) ? 'In use' : 'Delete'} onClick={() => data.wornStates.remove([state.id])}>
                         <Icon name='trash' />
                     </button>
                 </div>
             ))}
-            <TeaButton size='small' onClick={() => data.wornStates.add({ clean: true, name: 'New state', position: data.stateList.length })}>
+            <Button size='small' onClick={() => data.wornStates.add({ clean: true, name: 'New state', position: data.stateList.length })}>
                 Add a state
-            </TeaButton>
+            </Button>
 
             <h3>Types</h3>
             <p className='muted'>The layer is where the type goes in an outfit, the warmth (0 to 5) is matched to the weather.</p>
             {data.categoryList.map((category) => (
                 <div key={category.id} className='setting-row'>
-                    <TeaInput aria-label='Name' value={category.name} onChange={(event) => data.categories.patch(category.id, { name: event.target.value })} />
-                    <TeaSelect
+                    <Input aria-label='Name' value={category.name} onChange={(event) => data.categories.patch(category.id, { name: event.target.value })} />
+                    <Select
                         aria-label='Layer'
                         value={category.slot ?? ''}
                         options={[{ label: 'No layer', value: '' }, ...SLOTS.map((slot) => ({ label: slot.label, value: slot.id }))]}
                         onChange={(event) => data.categories.patch(category.id, { slot: event.target.value as typeof category.slot })}
                     />
-                    <TeaSelect
+                    <Select
                         aria-label='Warmth'
                         value={String(category.warmth ?? 0)}
                         options={[0, 1, 2, 3, 4, 5].map((value) => ({ label: `Warmth ${value}`, value: String(value) }))}
                         onChange={(event) => data.categories.patch(category.id, { warmth: Number(event.target.value) })}
                     />
-                    <button className='mini' disabled={usedTypes.has(category.id)} title={usedTypes.has(category.id) ? 'In use' : 'Delete'} onClick={() => data.categories.remove([category.id])}>
+                    <button className='mini' disabled={usedTypes.has(category.id)} aria-label={usedTypes.has(category.id) ? 'In use' : 'Delete'} onClick={() => data.categories.remove([category.id])}>
                         <Icon name='trash' />
                     </button>
                 </div>
             ))}
             <div className='setting-row'>
-                <TeaButton size='small' onClick={() => data.categories.add({ group: '', name: 'New type', position: data.categoryList.length, slot: 'base', warmth: 1 })}>
+                <Button size='small' onClick={() => data.categories.add({ group: '', name: 'New type', position: data.categoryList.length, slot: 'base', warmth: 1 })}>
                     Add a type
-                </TeaButton>
-                <TeaButton size='small' onClick={data.seed}>
+                </Button>
+                <Button size='small' onClick={data.seed}>
                     Add the usual types
-                </TeaButton>
+                </Button>
             </div>
         </div>
     );

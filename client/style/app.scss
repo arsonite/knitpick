@@ -15,43 +15,25 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
+// The dock floats over the bottom of the page: the page has room under its content, so the last row is never hidden by it
+:root {
+    --dock-clearance: calc(96px + env(safe-area-inset-bottom));
+}
+
 .app {
-    display: flex;
     height: 100%;
     width: 100%;
-
-    // A collapsed sidebar on a desktop has a place of its own, only a phone lets the page run under the rail
-    &--rail:not(&--mobile) .tea-sidebar--collapsed {
-        width: var(--tea-sidebar-collapsed-width, 44px);
-    }
 
     > main {
         overflow-x: hidden;
         overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
 
-        flex: 1;
+        height: 100%;
+        padding: calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) var(--dock-clearance) calc(14px + env(safe-area-inset-left));
 
-        min-width: 0;
-        padding: 24px 28px 48px;
-    }
-
-    &--mobile > main {
-        padding: calc(16px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(54px + env(safe-area-inset-left));
-
-        .trainbar {
-            top: -16px;
-        }
-    }
-
-    // No rail: the page has the whole width, the sidebar is a sheet that a swipe from the left edge brings in
-    &--hidden {
-        .tea-rail,
-        .tea-rail-background {
-            display: none;
-        }
-
-        > main {
-            padding-left: calc(20px + env(safe-area-inset-left));
+        @media (min-width: 768px) {
+            padding: 28px 28px var(--dock-clearance);
         }
     }
 }
@@ -155,38 +137,10 @@ p {
 
     &__actions {
         display: flex;
+        flex-wrap: wrap;
         gap: 10px;
         justify-content: center;
         margin-top: 16px;
-    }
-}
-
-.nav {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 8px;
-
-    &__item {
-        padding: 10px 12px;
-
-        background: none;
-        border: none;
-        border-radius: var(--radius-md);
-        color: var(--text-secondary);
-        cursor: pointer;
-        font: inherit;
-        text-align: left;
-
-        &:hover {
-            background: var(--bg-hover);
-            color: var(--text-primary);
-        }
-
-        &--on {
-            background: var(--accent-glow);
-            color: var(--accent);
-        }
     }
 }
 
@@ -197,8 +151,8 @@ p {
     justify-content: center;
 
     flex-shrink: 0;
-    height: 30px;
-    min-width: 30px;
+    height: 40px;
+    min-width: 40px;
 
     background: var(--bg-tertiary);
     border: 1px solid var(--border);
@@ -294,13 +248,15 @@ p {
 
 .search {
     min-width: 0;
-    padding: 8px 12px;
+    padding: 0 14px;
+    height: 44px;
 
     background: var(--bg-tertiary);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     color: var(--text-primary);
     font: inherit;
+    font-size: 16px;
 }
 
 .accent-picker {
@@ -309,8 +265,8 @@ p {
     gap: 10px;
 
     input[type='color'] {
-        width: 40px;
-        height: 32px;
+        width: 48px;
+        height: 40px;
         padding: 2px;
 
         background: var(--bg-tertiary);
@@ -320,63 +276,10 @@ p {
     }
 }
 
-// A finger: larger targets, and 16px in the fields, because iOS Safari zooms into a field with a smaller text, however the viewport is set
-@media (pointer: coarse) {
-    .app {
-        input,
-        select,
-        textarea {
-            font-size: 16px !important;
-        }
+h1 {
+    font-size: 20px;
 
-        .mini {
-            height: 40px;
-            min-width: 40px;
-        }
-
-        .set input {
-            height: 40px;
-        }
-
-        .chip,
-        .list__toggle {
-            min-height: 38px;
-        }
-    }
-}
-
-@media (max-width: 600px) {
-    h1 {
-        font-size: 20px;
-    }
-
-    .page__head {
-        gap: 8px;
-
-        h1 {
-            flex: 1 1 100%;
-        }
-
-        .search {
-            flex: 1 1 100%;
-            max-width: none;
-        }
-
-        .tea-input-group {
-            flex: 1 1 120px;
-        }
-    }
-
-    .cards {
-        gap: 10px;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .card {
-        padding: 12px 8px;
-    }
-
-    .modal-actions {
-        flex-wrap: wrap;
+    @media (min-width: 768px) {
+        font-size: 24px;
     }
 }

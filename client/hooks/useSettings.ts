@@ -36,9 +36,11 @@ interface iSettings {
     advanceState: boolean;
     /** A picture of a piece is looked at by CLIP (type, look) as soon as it is taken */
     analyze: boolean;
+    /** Which camera the camera starts with, the last one used */
+    cameraFacing: 'environment' | 'user';
+    /** Sizes below XS and above XXL are offered in the size list */
+    extraSizes: boolean;
     fahrenheit: boolean;
-    /** On a phone: no sidebar or rail, it comes in from the left edge by a swipe to the right. Ignored on the desktop. */
-    hideSidebar: boolean;
     lightMode: boolean;
     /** Where the weather is from, none: no weather and the suggestions ignore it */
     place: iPlace | null;
@@ -49,8 +51,9 @@ const DEFAULTS: iSettings = {
     accentColor: DEFAULT_ACCENT,
     advanceState: true,
     analyze: true,
+    cameraFacing: 'environment',
+    extraSizes: false,
     fahrenheit: false,
-    hideSidebar: false,
     lightMode: false,
     place: null,
     weights: DEFAULT_WEIGHTS,
@@ -67,8 +70,9 @@ const sanitize = (stored: Partial<iSettings>): iSettings => ({
     accentColor: sanitizeAccent(stored.accentColor, DEFAULT_ACCENT),
     advanceState: stored.advanceState ?? DEFAULTS.advanceState,
     analyze: stored.analyze ?? DEFAULTS.analyze,
+    cameraFacing: stored.cameraFacing === 'user' ? 'user' : 'environment',
+    extraSizes: stored.extraSizes ?? DEFAULTS.extraSizes,
     fahrenheit: stored.fahrenheit ?? DEFAULTS.fahrenheit,
-    hideSidebar: stored.hideSidebar ?? DEFAULTS.hideSidebar,
     lightMode: stored.lightMode ?? DEFAULTS.lightMode,
     place: sanitizePlace(stored.place),
     weights: {

@@ -19,12 +19,13 @@
 import { useMemo, useState } from 'react';
 
 // TeaType
-import { TeaButton, TeaInput, TeaTextarea } from '@teatype/components';
 import { usePointerDrag } from '@teatype/hooks/usePointerDrag';
 
 // Components
 import { Icon } from '@/components/Icon';
 import { Thumb } from '@/components/Thumb';
+import { Button } from '@/ui/Button';
+import { Input, Textarea } from '@/ui/Field';
 
 // Hooks
 import type { iOutfitPiece, tKnitpick } from '@/hooks/useKnitpick';
@@ -97,15 +98,15 @@ export const OutfitBuilder = ({ data, outfit, start = [], onClose }: iOutfitBuil
                     <Icon name='chevron-left' /> Outfits
                 </button>
                 <span className='grow' />
-                <TeaButton onClick={onClose}>Cancel</TeaButton>
-                <TeaButton theme='filled' disabled={!pieces.length} onClick={save}>
+                <Button onClick={onClose}>Cancel</Button>
+                <Button theme='filled' disabled={!pieces.length} onClick={save}>
                     Save outfit
-                </TeaButton>
+                </Button>
             </header>
 
             <div className='builder'>
                 <section className='builder__layers'>
-                    <TeaInput label='Name' placeholder='e.g. Monday at the office' value={name} onChange={(event) => setName(event.target.value)} />
+                    <Input label='Name' placeholder='e.g. Monday at the office' value={name} onChange={(event) => setName(event.target.value)} />
                     {SLOTS.map((slot) => {
                         const here = pieces.filter((piece) => piece.slot === slot.id);
                         return (
@@ -125,13 +126,13 @@ export const OutfitBuilder = ({ data, outfit, start = [], onClose }: iOutfitBuil
                                             </button>
                                         );
                                     })}
-                                    {!here.length && <span className='muted layer__empty'>Drop a piece here</span>}
+                                    {!here.length && <span className='muted layer__empty'>Tap a piece below</span>}
                                 </div>
                             </div>
                         );
                     })}
                     {missing.length > 0 && pieces.length > 0 && <p className='muted form__hint'>Without {missing.join(', ')} it is not a full outfit, but it can be saved.</p>}
-                    <TeaTextarea label='Notes' rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} />
+                    <Textarea label='Notes' rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} />
                 </section>
 
                 <section className='builder__tray'>

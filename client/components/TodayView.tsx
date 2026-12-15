@@ -19,12 +19,13 @@
 import { useMemo, useState } from 'react';
 
 // TeaType
-import { TeaButton, TeaSlider } from '@teatype/components';
 import { navigate } from '@teatype/hooks/useRoute';
 
 // Components
 import { Icon } from '@/components/Icon';
 import { Thumb } from '@/components/Thumb';
+import { Button } from '@/ui/Button';
+import { Slider } from '@/ui/Field';
 
 // Hooks
 import type { tKnitpick } from '@/hooks/useKnitpick';
@@ -103,10 +104,10 @@ export const TodayView = ({ data, onChange, settings }: iTodayViewProps) => {
             <header className='page__head'>
                 <h1>Today</h1>
                 <span className='grow' />
-                <TeaButton onClick={() => setTuning(!tuning)}>{tuning ? 'Done' : 'Tune'}</TeaButton>
-                <TeaButton theme='filled' onClick={() => setShuffle((count) => count + 1)}>
-                    <Icon name='shuffle' /> Shuffle
-                </TeaButton>
+                <Button onClick={() => setTuning(!tuning)}>{tuning ? 'Done' : 'Tune'}</Button>
+                <Button theme='filled' icon={<Icon name='shuffle' />} onClick={() => setShuffle((count) => count + 1)}>
+                    Shuffle
+                </Button>
             </header>
 
             <section className='weather'>
@@ -122,9 +123,9 @@ export const TodayView = ({ data, onChange, settings }: iTodayViewProps) => {
                             </span>
                         </span>
                         <span className='grow' />
-                        <TeaButton size='small' disabled={loading} onClick={() => void refresh()}>
+                        <Button size='small' disabled={loading} onClick={() => void refresh()}>
                             Refresh
-                        </TeaButton>
+                        </Button>
                     </>
                 ) : (
                     <>
@@ -133,14 +134,14 @@ export const TodayView = ({ data, onChange, settings }: iTodayViewProps) => {
                         </span>
                         <span className='grow' />
                         {!settings.place && (
-                            <TeaButton size='small' onClick={useHere}>
+                            <Button size='small' onClick={useHere}>
                                 Use my location
-                            </TeaButton>
+                            </Button>
                         )}
                         {!settings.place && (
-                            <TeaButton size='small' onClick={() => navigate(['settings'], { from: 'today' })}>
+                            <Button size='small' onClick={() => navigate(['settings'], { from: 'today' })}>
                                 Set a city
-                            </TeaButton>
+                            </Button>
                         )}
                     </>
                 )}
@@ -149,7 +150,7 @@ export const TodayView = ({ data, onChange, settings }: iTodayViewProps) => {
             {tuning && (
                 <section className='block tuning'>
                     {WEIGHTS.map(({ key, label }) => (
-                        <TeaSlider
+                        <Slider
                             key={key}
                             label={label}
                             min={0}
@@ -193,14 +194,14 @@ export const TodayView = ({ data, onChange, settings }: iTodayViewProps) => {
                             </div>
                             <div className='suggestion__actions'>
                                 {!item.outfit && (
-                                    <TeaButton size='small' onClick={() => saveAsOutfit(item)}>
+                                    <Button size='small' onClick={() => saveAsOutfit(item)}>
                                         Save as outfit
-                                    </TeaButton>
+                                    </Button>
                                 )}
                                 <span className='grow' />
-                                <TeaButton size='small' theme='filled' onClick={() => wear(item)}>
+                                <Button size='small' theme='filled' onClick={() => wear(item)}>
                                     Wear this
-                                </TeaButton>
+                                </Button>
                             </div>
                         </article>
                     ))}
@@ -211,7 +212,7 @@ export const TodayView = ({ data, onChange, settings }: iTodayViewProps) => {
                 <section className='block'>
                     <div className='block__head'>
                         <h2>In the laundry · {laundry.length}</h2>
-                        <TeaButton
+                        <Button
                             size='small'
                             onClick={() => {
                                 data.wash(laundry.map((clothing) => clothing.id));
@@ -219,7 +220,7 @@ export const TodayView = ({ data, onChange, settings }: iTodayViewProps) => {
                             }}
                         >
                             All washed
-                        </TeaButton>
+                        </Button>
                     </div>
                     <div className='pick pick--small'>
                         {laundry.map((clothing) => (

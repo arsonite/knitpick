@@ -125,8 +125,5 @@ const classify = async (image: Float32Array, labels: string[], template = 'a pho
     return labels.map((label, index) => ({ label, score: exp[index] / sum })).sort((a, b) => b.score - a.score);
 };
 
-/** Looks of a piece that are not a type: the picture is compared to these, the ones that fit best become tags */
-const STYLES = ['striped', 'plaid', 'floral', 'plain', 'patterned', 'graphic print', 'denim', 'leather', 'knitted', 'wool', 'cotton', 'sporty', 'formal', 'casual', 'vintage', 'oversized'];
-
 export type { iScore };
-export { classify, embedImage, embedTexts, isReady, STYLES, warmUp };
+export { classify, embedImage, embedTexts, isReady, warmUp };

@@ -19,13 +19,14 @@
 import { useMemo } from 'react';
 
 // TeaType
-import { TeaButton, useConfirm } from '@teatype/components';
 import { useFlag, useParam } from '@teatype/hooks/useRoute';
 
 // Components
 import { Icon } from '@/components/Icon';
 import { OutfitBuilder } from '@/components/OutfitBuilder';
 import { Mosaic } from '@/components/Thumb';
+import { Button } from '@/ui/Button';
+import { useConfirm } from '@/ui/Sheet';
 
 // Hooks
 import type { tKnitpick } from '@/hooks/useKnitpick';
@@ -107,17 +108,17 @@ export const OutfitsView = ({ data, settings }: iOutfitsViewProps) => {
                 </button>
                 <div className='card__actions'>
                     {outfit.archived ? (
-                        <TeaButton size='small' onClick={() => data.outfits.patch(id, { archived: false })}>
+                        <Button size='small' onClick={() => data.outfits.patch(id, { archived: false })}>
                             Restore
-                        </TeaButton>
+                        </Button>
                     ) : (
                         <>
-                            <TeaButton size='small' onClick={() => wear(id)}>
+                            <Button size='small' onClick={() => wear(id)}>
                                 Wear today
-                            </TeaButton>
-                            <TeaButton size='small' variant='borderless' iconOnly title='Delete or put away' onClick={() => void remove(id, outfit.name)}>
+                            </Button>
+                            <Button size='small' variant='borderless' iconOnly aria-label='Delete or put away' onClick={() => void remove(id, outfit.name)}>
                                 <Icon name='trash' />
-                            </TeaButton>
+                            </Button>
                         </>
                     )}
                 </div>
@@ -130,9 +131,9 @@ export const OutfitsView = ({ data, settings }: iOutfitsViewProps) => {
             <header className='page__head'>
                 <h1>Outfits</h1>
                 <span className='grow' />
-                <TeaButton theme='filled' onClick={() => setEdit('new')}>
-                    <Icon name='plus' /> New outfit
-                </TeaButton>
+                <Button theme='filled' icon={<Icon name='plus' />} onClick={() => setEdit('new')}>
+                    New outfit
+                </Button>
             </header>
             {!outfits.length ? (
                 <div className='empty'>

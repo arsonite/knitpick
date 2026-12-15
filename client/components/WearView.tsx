@@ -18,12 +18,12 @@
 // React imports
 import { useMemo, useRef, useState } from 'react';
 
-// TeaType
-import { TeaButton, TeaInput, TeaModal, TeaSelect, TeaTextarea, useConfirm } from '@teatype/components';
-
 // Components
 import { Icon } from '@/components/Icon';
 import { Thumb } from '@/components/Thumb';
+import { Button } from '@/ui/Button';
+import { Input, Select, Textarea } from '@/ui/Field';
+import { Sheet, useConfirm } from '@/ui/Sheet';
 
 // Hooks
 import type { tKnitpick } from '@/hooks/useKnitpick';
@@ -85,24 +85,23 @@ const WearEditor = ({ data, onClose, settings }: iEditorProps) => {
     };
 
     return (
-        <TeaModal
-            isOpen
+        <Sheet
+            full
             title='Log what you wore'
-            footer={
-                <div className='modal-actions'>
-                    <span className='grow' />
-                    <TeaButton onClick={onClose}>Cancel</TeaButton>
-                    <TeaButton theme='filled' disabled={!picked.length} onClick={save}>
-                        Save
-                    </TeaButton>
-                </div>
-            }
             onClose={onClose}
+            footer={
+                <>
+                    <span className='grow' />
+                    <Button theme='filled' disabled={!picked.length} onClick={save}>
+                        Save
+                    </Button>
+                </>
+            }
         >
             <div className='form'>
                 <div className='form form--row'>
-                    <TeaInput label='Day' type='date' max={today()} value={date} onChange={(event) => event.target.value && setDate(event.target.value)} />
-                    <TeaSelect
+                    <Input label='Day' type='date' max={today()} value={date} onChange={(event) => event.target.value && setDate(event.target.value)} />
+                    <Select
                         label='Outfit'
                         value={outfit}
                         options={[{ label: 'Pieces picked by hand', value: '' }, ...data.outfits.rows.filter((item) => !item.archived).map((item) => ({ label: item.name, value: item.id }))]}
@@ -124,13 +123,13 @@ const WearEditor = ({ data, onClose, settings }: iEditorProps) => {
                 <div className='form__picture'>
                     <Thumb image={photo} name='Photo' size='large' />
                     <div className='form__picture-actions'>
-                        <TeaButton size='small' onClick={() => file.current?.click()}>
+                        <Button size='small' onClick={() => file.current?.click()}>
                             {photo ? 'Change photo' : 'Add a photo'}
-                        </TeaButton>
+                        </Button>
                         {photo && (
-                            <TeaButton size='small' onClick={() => setPhoto('')}>
+                            <Button size='small' onClick={() => setPhoto('')}>
                                 Remove
-                            </TeaButton>
+                            </Button>
                         )}
                     </div>
                     <input
@@ -147,9 +146,9 @@ const WearEditor = ({ data, onClose, settings }: iEditorProps) => {
                         }}
                     />
                 </div>
-                <TeaTextarea label='Notes' rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} />
+                <Textarea label='Notes' rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} />
             </div>
-        </TeaModal>
+        </Sheet>
     );
 };
 
@@ -185,9 +184,9 @@ export const WearView = ({ data, settings }: iWearViewProps) => {
             <header className='page__head'>
                 <h1>Log</h1>
                 <span className='grow' />
-                <TeaButton theme='filled' onClick={() => setAdding(true)}>
-                    <Icon name='plus' /> Log a day
-                </TeaButton>
+                <Button theme='filled' icon={<Icon name='plus' />} onClick={() => setAdding(true)}>
+                    Log a day
+                </Button>
             </header>
 
             {!days.length && (
@@ -225,9 +224,9 @@ export const WearView = ({ data, settings }: iWearViewProps) => {
                                         </ul>
                                         {log.notes && <p>{log.notes}</p>}
                                         {log.photo && <img className='entry__photo' src={fileUrl(log.photo)} alt='Outfit' loading='lazy' />}
-                                        <TeaButton size='small' theme='danger' onClick={() => void remove(log.id)}>
+                                        <Button size='small' theme='danger' onClick={() => void remove(log.id)}>
                                             Delete
-                                        </TeaButton>
+                                        </Button>
                                     </div>
                                 )}
                             </div>

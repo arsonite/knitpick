@@ -53,8 +53,10 @@ knitpick is a phone-first wardrobe app. You keep what you own, dress yourself by
 -   **Clothing owns its data**: name, brand, colour, material, pictures and a self-described **worn state** (e.g. clean, worn once, in the laundry) that is counted every time it changes
 -   **Outfits are slots, not text**: an outfit has slots (head, top, outerwear, bottom, socks, shoes, accessories) and each slot holds a piece of clothing, so a change to a piece shows in every outfit that uses it
 -   **Dress by touch**: drag clothing from the wardrobe onto a silhouette to build or try an outfit, and take a picture of what you wear to file it under one of your outfits
+-   **Phone first**: no sidebar, a floating **dock** at the bottom (Today, Wardrobe, camera, Outfits, More) that unfolds into Log, Stats, Scan and Settings. All components are knitpick's own and made for a thumb (44 px targets, bottom sheets, no zoom in fields); a desktop gets the same with more room
+-   **One tap to the camera**: the round button in the dock opens the live camera inside the app (no native camera app). Take pictures back to back, switch between front and back camera, and each shot is **saved at once** and analysed by CLIP while you keep shooting
 -   **Suggestions that explain themselves**: outfits are generated from the weather forecast, fashion style, trends, colour and style best practices and your own style, and sliders let you steer the algorithm
--   **Digitalising is fast**: take a picture of a piece and a CLIP model **running in the browser** suggests the type, the colour is read from the picture, and the database of all your clothing builds itself. The heavy work stays on the device (about 150 MB model, downloaded once and cached by the browser), the server only stores them
+-   **Digitalising is fast**: take a picture of a piece and a CLIP model **running in the browser** suggests the type, colour, material, pattern, fit, season and style (as tags), and the database of all your clothing builds itself. The heavy work stays on the device (about 150 MB model, downloaded once and cached by the browser), the server only stores them
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -86,6 +88,8 @@ Everything works without any key. The one thing that calls a paid service (Googl
 ### 4. Faster digitalization
 
 -   [x] **Quick add**: the types used last are offered first
+-   [x] **Instant camera** in the dock: live preview, front/back switch, shutter, instant save, instant CLIP analysis (type, colour, material, pattern, fit, season, style) filling the piece without overwriting what you typed
+-   [x] **Sizes** are a dropdown from XS to XXL; Settings > Wardrobe can add XXXS, XXS and 3XL to 5XL
 -   [x] **CLIP in the browser** (transformers.js, wasm) suggests the type and finds **similar pieces**; the colour is read from the picture
 -   [x] **Scan**: take a picture of anything and see which pieces of yours look most like it and what goes with it
 

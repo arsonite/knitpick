@@ -19,13 +19,14 @@
 import { useCallback, useEffect, useState } from 'react';
 
 // TeaType
-import { TeaButton, TeaConfirmProvider, TeaSidebar, TeaSyncStatus, TeaToastContainer, useTeaToast } from '@teatype/components';
-import useIsMobile from '@teatype/hooks/useIsMobile';
+import { TeaToastContainer, useTeaToast } from '@teatype/components';
 import { navigate, useRoute } from '@teatype/hooks/useRoute';
-import { SettingsIcon } from '@teatype/icons';
-import { edgeSwipe } from '@teatype/toolkit/gestures';
 
 // Components
+import { CameraSheet } from '@/components/CameraSheet';
+import { ClothingEditor } from '@/components/ClothingEditor';
+import { Dock } from '@/components/Dock';
+import type { tTarget, tView } from '@/components/Dock';
 import { OutfitsView } from '@/components/OutfitsView';
 import { ScanView } from '@/components/ScanView';
 import { SettingsView } from '@/components/SettingsView';
@@ -33,6 +34,7 @@ import { StatsView } from '@/components/StatsView';
 import { TodayView } from '@/components/TodayView';
 import { WardrobeView } from '@/components/WardrobeView';
 import { WearView } from '@/components/WearView';
+import { ConfirmProvider } from '@/ui/Sheet';
 
 // Hooks
 import { STORED_KEYS, useKnitpick } from '@/hooks/useKnitpick';
@@ -42,119 +44,72 @@ import { useSettings } from '@/hooks/useSettings';
 // Utility
 import { localStore } from '@/sync';
 
-type tView = 'log' | 'outfits' | 'scan' | 'stats' | 'today' | 'wardrobe';
+// Types
+import type { iClothing } from '@/types';
 
-const SIDEBAR_KEY = 'knitpick-sidebar';
+const VIEWS: tView[] = ['today', 'wardrobe', 'outfits', 'log', 'stats', 'scan'];
 
-const NAV: { id: tView; label: string }[] = [
-    { id: 'today', label: 'Today' },
-    { id: 'wardrobe', label: 'Wardrobe' },
-    { id: 'outfits', label: 'Outfits' },
-    { id: 'log', label: 'Log' },
-    { id: 'stats', label: 'Statistics' },
-    { id: 'scan', label: 'Scan' },
-];
+const viewOf = (name: string | undefined): tView => VIEWS.find((view) => view === name) ?? 'today';
 
 const Knitpick = ({ stored }: { stored: tStored }) => {
-    const toast = useTeaToast();
+    const toast = useTeaToast('top-center');
     const data = useKnitpick(toast, stored);
-    const mobile = useIsMobile();
     // Where the app is lives in the address, a reload (or a phone that reloads the page) lands on the same page
     const route = useRoute();
     const head = route.path[0];
     const settingsOpen = head === 'settings';
-    const view: tView = NAV.find((item) => item.id === head)?.id ?? 'today';
-    const [pinned, setPinned] = useState(() => localStorage.getItem(SIDEBAR_KEY) !== 'closed');
-    const [sheet, setSheet] = useState(false);
+    const cameraOpen = head === 'camera';
+    const [editing, setEditing] = useState<iClothing | null>(null);
     const { apply, change, settings } = useSettings();
 
-    // On a phone the sidebar is a sheet over the page, it opens on demand and is not remembered. Hiding it is for phones only.
-    const hidden = mobile && settings.hideSidebar;
-    const sheeted = mobile;
-    const expanded = sheeted ? sheet : pinned;
-    const toggle = () => {
-        if (sheeted) {
-            setSheet((open) => !open);
+    // The camera is a layer over the page it was opened from
+    const from = new URLSearchParams(window.location.hash.split('?')[1]).get('from');
+    const view = viewOf(cameraOpen ? from?.split('/')[0] : head);
+
+    const goBack = useCallback(() => navigate(from ? from.split('/') : ['today']), [from]);
+
+    const go = (target: tTarget) => {
+        if (target === 'settings') {
+            route.go(['settings'], { from: route.path.join('/') });
         } else {
-            localStorage.setItem(SIDEBAR_KEY, pinned ? 'closed' : 'open');
-            setPinned(!pinned);
+            route.go([target]);
         }
     };
-
-    const go = (next: tView) => {
-        route.go([next]);
-        setSheet(false);
-    };
-
-    const openSettings = () => {
-        route.go(['settings'], { from: route.path.join('/') });
-        setSheet(false);
-    };
-    const closeSettings = useCallback(() => {
-        const from = new URLSearchParams(window.location.hash.split('?')[1]).get('from');
-        navigate(from ? from.split('/') : ['today']);
-    }, []);
-
-    // Hidden, the sidebar comes in by a swipe from the left edge
-    useEffect(() => (hidden ? edgeSwipe(() => setSheet(true)) : undefined), [hidden]);
+    const openCamera = () => route.go(['camera'], { from: settingsOpen ? 'today' : route.path.join('/') });
 
     // Escape closes the settings, like the back button
     useEffect(() => {
         if (!settingsOpen) {
             return;
         }
-        const close = (event: KeyboardEvent) => event.key === 'Escape' && closeSettings();
+        const close = (event: KeyboardEvent) => event.key === 'Escape' && goBack();
         window.addEventListener('keydown', close);
         return () => window.removeEventListener('keydown', close);
-    }, [closeSettings, settingsOpen]);
+    }, [goBack, settingsOpen]);
+
+    const ready = data.load === 'ready';
 
     return (
-        <div className={`app ${expanded && !sheeted ? '' : 'app--rail'} ${sheeted ? 'app--mobile' : ''} ${hidden ? 'app--hidden' : ''}`}>
-            <TeaSidebar
-                expanded={expanded}
-                mobile={sheeted}
-                title='knitpick'
-                footer={
-                    <>
-                        <TeaSyncStatus status={data.sync.status} unsavedCount={data.sync.unsavedCount} />
-                        <TeaButton variant='borderless' fullWidth align='start' active={settingsOpen} icon={<SettingsIcon />} onClick={openSettings}>
-                            Settings
-                        </TeaButton>
-                    </>
-                }
-                rail={
-                    <>
-                        <TeaSyncStatus compact status={data.sync.status} unsavedCount={data.sync.unsavedCount} />
-                        <TeaButton variant='borderless' iconOnly active={settingsOpen} title='Settings' onClick={openSettings}>
-                            <SettingsIcon />
-                        </TeaButton>
-                    </>
-                }
-                onToggle={toggle}
-            >
-                <nav className='nav'>
-                    {NAV.map((item) => (
-                        <button key={item.id} className={`nav__item ${view === item.id && !settingsOpen ? 'nav__item--on' : ''}`} onClick={() => go(item.id)}>
-                            {item.label}
-                        </button>
-                    ))}
-                </nav>
-            </TeaSidebar>
-
+        <div className='app'>
             <main>
                 {data.load === 'loading' && !settingsOpen && <div className='empty'>Loading…</div>}
-                {settingsOpen && <SettingsView data={data} settings={settings} toast={toast} onApply={apply} onChange={change} onClose={closeSettings} />}
-                {data.load === 'ready' && !settingsOpen && (
+                {settingsOpen && <SettingsView data={data} settings={settings} toast={toast} onApply={apply} onChange={change} onClose={goBack} />}
+                {ready && !settingsOpen && (
                     <>
                         {view === 'today' && <TodayView data={data} settings={settings} onChange={change} />}
                         {view === 'wardrobe' && <WardrobeView data={data} settings={settings} />}
                         {view === 'outfits' && <OutfitsView data={data} settings={settings} />}
                         {view === 'log' && <WearView data={data} settings={settings} />}
                         {view === 'stats' && <StatsView data={data} />}
-                        {view === 'scan' && <ScanView data={data} />}
+                        {view === 'scan' && <ScanView data={data} settings={settings} onChange={change} />}
                     </>
                 )}
             </main>
+
+            <Dock current={settingsOpen ? 'settings' : view} sync={data.sync} onCamera={openCamera} onGo={go} />
+
+            {cameraOpen && ready && <CameraSheet data={data} settings={settings} onClose={goBack} onEdit={setEditing} onFacing={(facing) => change('cameraFacing', facing)} />}
+            {editing && <ClothingEditor clothing={editing} data={data} settings={settings} onClose={() => setEditing(null)} />}
 
             <TeaToastContainer toasts={toast.toasts} onRemove={toast.removeToast} position={toast.position} />
         </div>
@@ -169,5 +124,5 @@ export const KnitpickApp = () => {
         localStore.readAll(STORED_KEYS).then(setStored);
     }, []);
 
-    return <TeaConfirmProvider>{stored ? <Knitpick stored={stored} /> : null}</TeaConfirmProvider>;
+    return <ConfirmProvider>{stored ? <Knitpick stored={stored} /> : null}</ConfirmProvider>;
 };

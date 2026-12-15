@@ -138,7 +138,7 @@
 }
 
 .cards--outfits {
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 }
 
 .cards--small {
@@ -453,7 +453,7 @@
 .summary {
     display: grid;
     gap: 10px;
-    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
 
     margin-bottom: 16px;
 

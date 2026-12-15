@@ -27,6 +27,18 @@
     "orientation": "any",
     "scope": "./",
     "short_name": "knitpick",
+    "shortcuts": [
+        {
+            "name": "Camera",
+            "short_name": "Camera",
+            "url": "./#/camera"
+        },
+        {
+            "name": "Today",
+            "short_name": "Today",
+            "url": "./#/today"
+        }
+    ],
     "start_url": "./",
     "theme_color": "#0a0a0b"
 }

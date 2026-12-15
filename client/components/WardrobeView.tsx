@@ -19,17 +19,19 @@
 import { useMemo, useState } from 'react';
 
 // TeaType
-import { TeaButton, TeaSelect, useConfirm } from '@teatype/components';
+import { useFlag, useParam } from '@teatype/hooks/useRoute';
 
 // Components
 import { ClothingEditor } from '@/components/ClothingEditor';
 import { Icon } from '@/components/Icon';
 import { Thumb } from '@/components/Thumb';
+import { Button } from '@/ui/Button';
+import { Select } from '@/ui/Field';
+import { useConfirm } from '@/ui/Sheet';
 
 // Hooks
 import type { tKnitpick } from '@/hooks/useKnitpick';
 import type { iSettings } from '@/hooks/useSettings';
-import { useFlag, useParam } from '@teatype/hooks/useRoute';
 
 // Types
 import type { iClothing } from '@/types';
@@ -113,61 +115,63 @@ export const WardrobeView = ({ data, settings }: iWardrobeViewProps) => {
         <div className='page'>
             <header className='page__head'>
                 <h1>Wardrobe</h1>
-                <input className='search' type='search' placeholder='Search' value={query} onChange={(event) => setQuery(event.target.value)} />
-                <TeaSelect
+                <span className='grow' />
+                <Button onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>{selecting ? 'Done' : 'Select'}</Button>
+                <Button theme='filled' iconOnly aria-label='Add piece' onClick={() => setEditing('new')}>
+                    <Icon name='plus' size={20} />
+                </Button>
+            </header>
+
+            <div className='filters'>
+                <input className='search' type='search' placeholder='Search' aria-label='Search' value={query} onChange={(event) => setQuery(event.target.value)} />
+                <Select
                     aria-label='Type'
                     value={type}
                     options={[{ label: 'All types', value: '' }, ...data.categoryList.map((category) => ({ label: category.name, value: category.id })), { label: 'No type', value: '-' }]}
                     onChange={(event) => setType(event.target.value)}
                 />
-                <TeaSelect
+                <Select
                     aria-label='State'
                     value={state}
                     options={[{ label: 'Any state', value: '' }, ...data.stateList.map((item) => ({ label: item.name, value: item.id })), { label: 'No state', value: '-' }]}
                     onChange={(event) => setState(event.target.value)}
                 />
-                <TeaButton onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>{selecting ? 'Done' : 'Select'}</TeaButton>
-                <TeaButton theme='filled' onClick={() => setEditing('new')}>
-                    <Icon name='plus' /> Add piece
-                </TeaButton>
-            </header>
+            </div>
 
             {selecting && (
                 <div className='bulkbar'>
                     <strong>{selected.length} selected</strong>
-                    <TeaButton size='small' onClick={() => setSelected(visible.map((clothing) => clothing.id))}>
+                    <Button size='small' onClick={() => setSelected(visible.map((clothing) => clothing.id))}>
                         All shown
-                    </TeaButton>
-                    <TeaButton size='small' disabled={!selected.length} onClick={() => setSelected([])}>
+                    </Button>
+                    <Button size='small' disabled={!selected.length} onClick={() => setSelected([])}>
                         None
-                    </TeaButton>
+                    </Button>
                     <span className='grow' />
-                    <TeaButton size='small' disabled={!selected.length} onClick={() => { data.wash(selected); data.success('Washed'); stopSelecting(); }}>
+                    <Button size='small' disabled={!selected.length} onClick={() => { data.wash(selected); data.success('Washed'); stopSelecting(); }}>
                         Washed
-                    </TeaButton>
-                    <TeaButton size='small' disabled={!chosen.some((clothing) => !clothing.archived)} onClick={() => { data.archiveClothing(selected, true); stopSelecting(); }}>
+                    </Button>
+                    <Button size='small' disabled={!chosen.some((clothing) => !clothing.archived)} onClick={() => { data.archiveClothing(selected, true); stopSelecting(); }}>
                         Archive
-                    </TeaButton>
-                    <TeaButton size='small' disabled={!chosen.some((clothing) => clothing.archived)} onClick={() => { data.archiveClothing(selected, false); stopSelecting(); }}>
+                    </Button>
+                    <Button size='small' disabled={!chosen.some((clothing) => clothing.archived)} onClick={() => { data.archiveClothing(selected, false); stopSelecting(); }}>
                         Unarchive
-                    </TeaButton>
-                    <TeaButton size='small' theme='danger' disabled={!selected.length} onClick={() => void removeMany()}>
+                    </Button>
+                    <Button size='small' theme='danger' disabled={!selected.length} onClick={() => void removeMany()}>
                         Delete
-                    </TeaButton>
+                    </Button>
                 </div>
             )}
 
             {!data.clothes.rows.length ? (
                 <div className='empty'>
                     <h2>Your wardrobe is empty</h2>
-                    <p>Add a piece with a photo. The color and the type are filled in for you.</p>
+                    <p>Tap the camera below and photograph a piece. The type, color, material and look are filled in for you.</p>
                     <div className='empty__actions'>
-                        {!data.categories.rows.length && (
-                            <TeaButton onClick={data.seed}>Add the usual types</TeaButton>
-                        )}
-                        <TeaButton theme='filled' onClick={() => setEditing('new')}>
-                            Add the first piece
-                        </TeaButton>
+                        {!data.categories.rows.length && <Button onClick={data.seed}>Add the usual types</Button>}
+                        <Button theme='filled' onClick={() => setEditing('new')}>
+                            Add a piece by hand
+                        </Button>
                     </div>
                 </div>
             ) : (
