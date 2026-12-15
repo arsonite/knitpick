@@ -19,6 +19,7 @@
 // from Hugging Face when it is first needed and is kept by the browser after that. The library is only loaded then too.
 
 // Utility
+import { localRuntime } from '@/tools/runtime';
 import { cosine, normalize } from '@/tools/vector';
 
 type tProgress = (percent: number) => void;
@@ -56,6 +57,7 @@ const load = (report?: tProgress): Promise<iClip> => {
     loading ??= (async () => {
         const library = await import('@huggingface/transformers');
         library.env.allowLocalModels = false;
+        localRuntime(library.env as never);
         const progress_callback = combine(report);
         const options = { dtype: 'q8' as const, progress_callback };
         const [processor, tokenizer, visionModel, textModel] = await Promise.all([

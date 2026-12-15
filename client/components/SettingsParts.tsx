@@ -23,7 +23,7 @@ import type { ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 import { IconPicker } from '@/components/IconPicker';
 import { Button } from '@/ui/Button';
-import { Input, Segmented, Select, Switch } from '@/ui/Field';
+import { Input, Select, Switch } from '@/ui/Field';
 import { useConfirm } from '@/ui/Sheet';
 
 // Hooks
@@ -160,9 +160,10 @@ export const KeyField = ({ onError, onSaved, placeholder, provider }: iKeyFieldP
     );
 };
 
-/** The types of pieces (and the layer and warmth each has) and the care states, which are in the order a piece goes through */
-export const TypesEditor = ({ data }: { data: tKnitpick }) => {
-    const usedTypes = new Set(data.clothes.rows.map((clothing) => clothing.category));
+const usualMessage = (count: number, noun: string) => (count ? `${count} ${noun} added` : `All the usual ${noun} are there`);
+
+/** The care states, in the order a piece goes through them */
+export const CareStatesEditor = ({ data, onDone }: { data: tKnitpick; onDone: (message: string) => void }) => {
     const usedStates = new Set(data.clothes.rows.map((clothing) => clothing.worn_state));
 
     const move = (index: number, by: -1 | 1) => {
@@ -177,7 +178,6 @@ export const TypesEditor = ({ data }: { data: tKnitpick }) => {
 
     return (
         <div className='setting-block'>
-            <h3>Care states</h3>
             <p className='muted'>Wearing a piece moves it one state on. Only pieces in a clean state are suggested.</p>
             {data.stateList.map((state, index) => (
                 <div key={state.id} className='setting-row'>
@@ -194,11 +194,24 @@ export const TypesEditor = ({ data }: { data: tKnitpick }) => {
                     </button>
                 </div>
             ))}
-            <Button size='small' onClick={() => data.wornStates.add({ clean: true, name: 'New state', position: data.stateList.length })}>
-                Add a state
-            </Button>
+            <div className='setting-row'>
+                <Button size='small' onClick={() => data.wornStates.add({ clean: true, name: 'New state', position: data.stateList.length })}>
+                    Add a state
+                </Button>
+                <Button size='small' onClick={() => onDone(usualMessage(data.addUsual('states'), 'care states'))}>
+                    Add the usual care states
+                </Button>
+            </div>
+        </div>
+    );
+};
 
-            <h3>Types</h3>
+/** The types of pieces and the layer and warmth each has */
+export const TypesEditor = ({ data, onDone }: { data: tKnitpick; onDone: (message: string) => void }) => {
+    const usedTypes = new Set(data.clothes.rows.map((clothing) => clothing.category));
+
+    return (
+        <div className='setting-block'>
             <p className='muted'>The layer is where the type goes in an outfit, the warmth (0 to 5) is matched to the weather. The group (Jewelry, Shoes, a new one) is how the type picker sorts them.</p>
             <datalist id='type-groups'>
                 {[...new Set(data.categoryList.map((category) => category.group).filter(Boolean))].map((group) => (
@@ -237,7 +250,7 @@ export const TypesEditor = ({ data }: { data: tKnitpick }) => {
                 <Button size='small' onClick={() => data.categories.add({ group: '', name: 'New type', position: data.categoryList.length, slot: 'base', warmth: 1 })}>
                     Add a type
                 </Button>
-                <Button size='small' onClick={data.seed}>
+                <Button size='small' onClick={() => onDone(usualMessage(data.addUsual('types'), 'types'))}>
                     Add the usual types
                 </Button>
             </div>
@@ -308,9 +321,8 @@ const LibraryRow = ({ children, entry, onDelete, onRename }: iLibraryRowProps) =
     );
 };
 
-/** The tags, brands and materials of the library: add one, rename it (the same name as another one merges them) or remove it from every piece */
-export const LibraryEditor = ({ data, onDone }: { data: tKnitpick; onDone: (message: string) => void }) => {
-    const [field, setField] = useState<tLibraryField>('tags');
+/** The tags, brands or materials of the library: add one, rename it (the same name as another one merges them) or remove it from every piece */
+export const LibraryEditor = ({ data, field, onDone }: { data: tKnitpick; field: tLibraryField; onDone: (message: string) => void }) => {
     const [adding, setAdding] = useState('');
     const confirm = useConfirm();
     const current = LIBRARY.find((item) => item.field === field) ?? LIBRARY[0];
@@ -347,23 +359,12 @@ export const LibraryEditor = ({ data, onDone }: { data: tKnitpick; onDone: (mess
     };
 
     const addUsual = () => {
-        const known = new Set(data.materials.rows.map((row) => row.name.trim().toLowerCase()));
-        const missing = MATERIALS.filter((material) => !known.has(material.name.toLowerCase()));
-        data.materials.addMany(missing);
-        onDone(missing.length ? `${missing.length} materials added` : 'All the usual materials are there');
+        const kind = field === 'tags' ? 'tags' : field === 'brand' ? 'brands' : 'materials';
+        onDone(usualMessage(data.addUsual(kind), kind));
     };
 
     return (
         <div className='setting-block'>
-            <Segmented
-                label='Library'
-                value={field}
-                options={LIBRARY.map((item) => ({ label: item.label, value: item.field }))}
-                onChange={(value) => {
-                    setField(value as tLibraryField);
-                    setAdding('');
-                }}
-            />
             <div className='setting-row'>
                 <Input
                     aria-label={`New ${current.noun}`}
@@ -388,11 +389,9 @@ export const LibraryEditor = ({ data, onDone }: { data: tKnitpick; onDone: (mess
                     </LibraryRow>
                 );
             })}
-            {field === 'material' && (
-                <Button size='small' onClick={addUsual}>
-                    Add the usual materials
-                </Button>
-            )}
+            <Button size='small' onClick={addUsual}>
+                Add the usual {current.label.toLowerCase()}
+            </Button>
         </div>
     );
 };

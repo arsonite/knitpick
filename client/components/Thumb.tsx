@@ -42,7 +42,7 @@ export const Mosaic = ({ clothes }: { clothes: (iClothing | undefined)[] }) => (
 
 /** Only the small picture is loaded here, and only when it is about to be seen: the big one is fetched where it is shown big */
 export const Thumb = ({ image, name, size }: iThumbProps) => (
-    <span className={`thumb ${size ? `thumb--${size}` : ''}`}>
+    <span className={`thumb ${size ? `thumb--${size}` : ''} ${image ? 'thumb--picture' : ''}`}>
         {image ? <img src={fileUrl(image)} alt={name ?? ''} loading='lazy' decoding='async' /> : <span>{(name ?? '?').slice(0, 2).toUpperCase()}</span>}
     </span>
 );

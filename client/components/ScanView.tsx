@@ -84,7 +84,7 @@ export const ScanView = ({ data, incoming, onChange, onTaken, settings }: iScanV
             setStatus('Preparing the picture …');
             const { image } = await makePictures(picture);
             setStatus('Looking at it …');
-            const piece = await isolate(image, (percent) => setStatus(`Loading the models for the first time: ${percent}%`)).catch(() => null);
+            const piece = await isolate(image, settings.assist, settings.crop, (percent) => setStatus(`Loading the models for the first time: ${percent}%`)).catch(() => null);
             const color = piece?.color || (await dominantColor(image).catch(() => ''));
             const vector = await embedImage(piece?.flat ?? image, (percent) => setStatus(`Loading the model for the first time: ${percent}%`));
 
@@ -187,6 +187,7 @@ export const ScanView = ({ data, incoming, onChange, onTaken, settings }: iScanV
                 <CameraSheet
                     data={data}
                     settings={settings}
+                    onAssist={(assist) => onChange('assist', assist)}
                     onChoose={(choice) => {
                         onChange('cameraFacing', choice.facing);
                         onChange('cameraId', choice.id);

@@ -23,6 +23,8 @@ import { classify, embedImage } from '@/tools/clip';
 import type { iScore } from '@/tools/clip';
 import { colorName, dominantColor } from '@/tools/color';
 import { isolate } from '@/tools/isolate';
+import type { tAssist } from '@/tools/isolate';
+import type { iCropParams } from '@/tools/cropParams';
 import { GROUPS, SEASON_TAGS } from '@/tools/looks';
 import type { tGroupName } from '@/tools/looks';
 import { encode } from '@/tools/vector';
@@ -67,10 +69,16 @@ const readSize = async (vector: Float32Array): Promise<string | undefined> => {
     return sizes[0].score >= SURE_SIZE ? sizes[0].label : undefined;
 };
 
-const analyzePicture = async (image: string, categories: iCategory[], report?: (percent: number) => void): Promise<iAnalysis> => {
+interface iAssist {
+    /** How the piece is cut out for CLIP: with OpenCV the crop settings count */
+    crop?: iCropParams;
+    mode: tAssist;
+}
+
+const analyzePicture = async (image: string, categories: iCategory[], report?: (percent: number) => void, assist: iAssist = { mode: 'ai' }): Promise<iAnalysis> => {
     const result: iAnalysis = { found: [], tags: [] };
     // The piece alone, so its backdrop is not mistaken for its color or its look
-    const piece = await isolate(image, report).catch(() => null);
+    const piece = await isolate(image, assist.mode, assist.crop, report).catch(() => null);
     try {
         result.color = piece?.color || (await dominantColor(image)) || undefined;
     } catch {

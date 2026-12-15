@@ -45,6 +45,7 @@ import type { tLibraryField } from '@/tools/library';
 import { MATERIALS } from '@/tools/materials';
 import { CATEGORIES, WORN_STATES } from '@/tools/slots';
 import { statsOf, usageOf } from '@/tools/stats';
+import { BRANDS, TAGS } from '@/tools/templates';
 import { planImport } from '@/tools/transfer';
 import type { tTables } from '@/tools/files';
 
@@ -225,6 +226,45 @@ const useKnitpick = ({ error: toastError, info, success }: iUseTeaToastReturn, s
         localStorage.setItem(scopedName(SEEDED_KEY), SEED_VERSION);
         seed();
     }, [seed, settled]);
+
+    /** Brings back the usual entries of a template that are not there (by name), and tells how many came back */
+    const addUsual = useCallback(
+        (kind: 'brands' | 'materials' | 'states' | 'tags' | 'types'): number => {
+            const have = (names: string[]) => new Set(names.map((name) => name.trim().toLowerCase()));
+            const lacking = <T extends { name: string }>(usual: T[], names: string[]) => {
+                const known = have(names);
+                return usual.filter((item) => !known.has(item.name.toLowerCase()));
+            };
+            switch (kind) {
+                case 'types': {
+                    const missing = lacking(CATEGORIES, categories.current().map((row) => row.name));
+                    categories.addMany(missing.map((category, index) => ({ ...category, position: categories.current().length + index })));
+                    return missing.length;
+                }
+                case 'states': {
+                    const missing = lacking(WORN_STATES, wornStates.current().map((row) => row.name));
+                    wornStates.addMany(missing.map((state, index) => ({ ...state, position: wornStates.current().length + index })));
+                    return missing.length;
+                }
+                case 'materials': {
+                    const missing = lacking(MATERIALS, materials.current().map((row) => row.name));
+                    materials.addMany(missing);
+                    return missing.length;
+                }
+                case 'tags': {
+                    const missing = lacking(TAGS.map((name) => ({ name })), tags.current().map((row) => row.name));
+                    tags.addMany(missing);
+                    return missing.length;
+                }
+                default: {
+                    const missing = lacking(BRANDS.map((name) => ({ name })), brands.current().map((row) => row.name));
+                    brands.addMany(missing);
+                    return missing.length;
+                }
+            }
+        },
+        [brands, categories, materials, tags, wornStates],
+    );
 
     const named: Record<tLibraryField, iTable<iRow & { name: string }>> = {
         brand: brands as unknown as iTable<iRow & { name: string }>,
@@ -423,6 +463,7 @@ const useKnitpick = ({ error: toastError, info, success }: iUseTeaToastReturn, s
         addClothing,
         addLibrary,
         addOutfit,
+        addUsual,
         advance,
         archiveClothing,
         brands,

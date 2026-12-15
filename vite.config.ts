@@ -1,6 +1,7 @@
-import { defineConfig, loadEnv, type Plugin, type UserConfig } from 'vite';
+import { defineConfig, loadEnv, searchForWorkspaceRoot, type Plugin, type UserConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import eslint from 'vite-plugin-eslint';
+import { readFileSync, realpathSync } from 'fs';
 import { resolve } from 'path';
 
 /**
@@ -24,6 +25,33 @@ const steadyHmr = (): Plugin => ({
         return code.includes(reload) ? code.replace(reload, 'await waitForSuccessfulPing(protocol, hostAndPath);\n      setupWebSocket(protocol, hostAndPath);') : undefined;
     },
 });
+
+/**
+ * The runtime of the models (onnxruntime) comes with the app instead of a CDN. Its module is a plain file the page loads by
+ * url: the dev server serves it from where it is, a build puts it next to the other assets. (An import of it with ?url
+ * is taken for a dependency by the dev server, and that fails on its top level await.)
+ */
+const ortModule = (): Plugin => {
+    let building = false;
+    const file = resolve(__dirname, 'node_modules/@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.mjs');
+    return {
+        name: 'knitpick-ort-module',
+        configResolved: (config) => {
+            building = config.command === 'build';
+        },
+        resolveId: (id) => (id === 'virtual:ort-module' ? '\0virtual:ort-module' : undefined),
+        load(id) {
+            if (id !== '\0virtual:ort-module') {
+                return;
+            }
+            if (!building) {
+                return `export default ${JSON.stringify(`/@fs${realpathSync(file)}`)};`;
+            }
+            const reference = this.emitFile({ name: 'ort-wasm-simd-threaded.jsep.mjs', source: readFileSync(file), type: 'asset' });
+            return `export default import.meta.ROLLUP_FILE_URL_${reference};`;
+        },
+    };
+};
 
 /** opencv.js asks for fs, path and crypto, but only in node: the browser (and its worker) gets an empty module for them */
 const emptyNodeModules = (): Plugin => ({
@@ -49,10 +77,11 @@ export const getBaseViteConfig = (): UserConfig => {
 
     return {
         base: basePath,
-        plugins: [react(), eslint(), steadyHmr()],
+        plugins: [react(), eslint(), steadyHmr(), ortModule()],
         resolve: {
             alias: {
                 '@': resolve(__dirname, 'client'),
+                '@ort': resolve(__dirname, 'node_modules/@huggingface/transformers/dist'),
                 '@teatype': resolve(__dirname, '../teatype/ts'),
             },
         },
@@ -68,8 +97,10 @@ export const getBaseViteConfig = (): UserConfig => {
             },
         },
         // OpenCV runs in a worker; the pre-bundle of the dev server gets the same empty modules
-        worker: { format: 'es', plugins: () => [emptyNodeModules()] },
+        worker: { format: 'es', plugins: () => [emptyNodeModules(), ortModule()] },
         optimizeDeps: {
+            // Known at start: found late, they make the dev server optimize again and reload the page in the middle of a session
+            include: ['@techstark/opencv-js', '@huggingface/transformers'],
             esbuildOptions: {
                 plugins: [
                     {
@@ -89,6 +120,8 @@ export const getBaseViteConfig = (): UserConfig => {
             strictPort: true,
             open: false,
             allowedHosts: ['localhost', '.homepie.net'],
+            // The runtime of the models is served from the shared node_modules, outside of this folder
+            fs: { allow: [searchForWorkspaceRoot(process.cwd()), resolve(__dirname, '../teatype/ts')] },
             // The browser talks to this origin only, the HSDB server (127.0.0.1:<KNITPICK_PORT>) is not exposed
             proxy: {
                 [`${basePath}hsdb`]: {

@@ -19,14 +19,33 @@
 
 // Utility
 import { colorOfPixels } from '@/tools/color';
+import { findWork } from '@/tools/crop';
+import { DEFAULT_CROP } from '@/tools/cropParams';
+import type { iCropParams } from '@/tools/cropParams';
 import { fileUrl } from '@/tools/files';
 import { findPiece, shapeOf } from '@/tools/segment';
+
+/** What finds the piece before CLIP looks at it: a small model, OpenCV (GrabCut), or nothing (the whole picture) */
+type tAssist = 'ai' | 'off' | 'opencv';
+
+const ASSISTS: { label: string; value: tAssist }[] = [
+    { label: 'Off', value: 'off' },
+    { label: 'AI', value: 'ai' },
+    { label: 'OpenCV', value: 'opencv' },
+];
 
 interface iPiece {
     /** The main color of the piece, from its own pixels */
     color: string;
     /** The piece on white, cropped to a square around it: it is what CLIP gets to see (it cuts its input to a square) */
     flat: string;
+}
+
+interface iShape {
+    alpha: ArrayLike<number>;
+    box: { height: number; width: number; x: number; y: number };
+    height: number;
+    width: number;
 }
 
 const canvasOf = (width: number, height: number): HTMLCanvasElement => {
@@ -41,19 +60,31 @@ const FEATHER = 2;
 const SWATCH = 64;
 const FLAT = 448;
 
+const find = async (picture: Blob, mode: tAssist, crop: iCropParams, report?: (percent: number) => void): Promise<iShape | null> => {
+    if (mode === 'opencv') {
+        const { box, height, mask, width } = await findWork(picture, { ...crop, method: 'classic' });
+        return { alpha: mask, box, height, width };
+    }
+    const found = await findPiece(picture, 'fast', report);
+    const shape = shapeOf(found, CUTOFF, FEATHER, true);
+    return shape ? { alpha: shape.alpha, box: shape.box, height: found.height, width: found.width } : null;
+};
+
 /** null if no piece was found (or the model could not be loaded): the picture is then looked at as a whole */
-const isolate = async (image: string, report?: (percent: number) => void): Promise<iPiece | null> => {
+const isolate = async (image: string, mode: tAssist = 'ai', crop: iCropParams = DEFAULT_CROP, report?: (percent: number) => void): Promise<iPiece | null> => {
+    if (mode === 'off') {
+        return null;
+    }
     const response = await fetch(fileUrl(image));
     if (!response.ok) {
         return null;
     }
     const picture = await response.blob();
-    const found = await findPiece(picture, 'fast', report);
-    const shape = shapeOf(found, CUTOFF, FEATHER, true);
+    const shape = await find(picture, mode, crop, report);
     if (!shape) {
         return null;
     }
-    const { height, width } = found;
+    const { alpha, box, height, width } = shape;
 
     const bitmap = await createImageBitmap(picture);
     const cut = canvasOf(width, height);
@@ -61,12 +92,11 @@ const isolate = async (image: string, report?: (percent: number) => void): Promi
     context.drawImage(bitmap, 0, 0, width, height);
     bitmap.close();
     const pixels = context.getImageData(0, 0, width, height);
-    for (let index = 0; index < shape.alpha.length; index += 1) {
-        pixels.data[index * 4 + 3] = shape.alpha[index];
+    for (let index = 0; index < alpha.length; index += 1) {
+        pixels.data[index * 4 + 3] = alpha[index];
     }
     context.putImageData(pixels, 0, 0);
 
-    const { box } = shape;
     const swatch = canvasOf(SWATCH, SWATCH);
     const swatchContext = swatch.getContext('2d', { willReadFrequently: true })!;
     swatchContext.drawImage(cut, box.x, box.y, box.width, box.height, 0, 0, SWATCH, SWATCH);
@@ -83,5 +113,5 @@ const isolate = async (image: string, report?: (percent: number) => void): Promi
     return { color, flat: flat.toDataURL('image/jpeg', 0.9) };
 };
 
-export type { iPiece };
-export { isolate };
+export type { iPiece, tAssist };
+export { ASSISTS, isolate };

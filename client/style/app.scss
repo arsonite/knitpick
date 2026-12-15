@@ -21,7 +21,12 @@
 }
 
 .app {
+    // With the keyboard up the page is as high as what is visible, so the field can be centred in it
+    position: relative;
+    top: var(--vv-top, 0px);
+
     height: 100%;
+    height: var(--vv-height, 100%);
     width: 100%;
 
     > main {
@@ -35,6 +40,17 @@
         @media (min-width: 768px) {
             padding: 28px 28px var(--dock-clearance);
         }
+    }
+}
+
+// Room under the last field while the keyboard is up, so it can reach the middle of what is visible
+.keyboard {
+    .app > main {
+        padding-bottom: 50vh;
+    }
+
+    .sheet__body {
+        padding-bottom: 40vh;
     }
 }
 
@@ -270,6 +286,11 @@ p {
     &--large {
         height: 96px;
         width: 96px;
+    }
+
+    // A picture brings its own ground: a cut-out one shows what is behind it, not a tile of another colour
+    &--picture {
+        background: transparent;
     }
 }
 

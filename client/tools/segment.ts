@@ -75,10 +75,9 @@ const sample = async (picture: Blob): Promise<{ height: number; pixels: Uint8Cla
     }
 };
 
-/** Asks the model where the piece is: the fast one, or the precise one that is bigger and slower. The first time it is downloaded, `report` gets the percentage. */
-const findPiece = async (picture: Blob, kind: tKind = 'fast', report?: tProgress): Promise<iMask> => {
-    const { height, pixels, width } = await sample(picture);
-    return new Promise((resolve, reject) => {
+/** Asks the worker: without `pixels` the model is only loaded. `report` gets the percentage of the download. */
+const ask = (kind: tKind, size: { height: number; width: number }, pixels?: Uint8ClampedArray, report?: tProgress): Promise<Uint8Array | undefined> =>
+    new Promise((resolve, reject) => {
         const thread = start();
         const id = ++counter;
         const done = (event: MessageEvent<tAnswer>) => {
@@ -90,10 +89,10 @@ const findPiece = async (picture: Blob, kind: tKind = 'fast', report?: tProgress
                 return;
             }
             clean();
-            if (event.data.error || !event.data.mask) {
+            if (event.data.error || (pixels && !event.data.mask)) {
                 reject(new Error(event.data.error ?? 'The piece could not be found'));
             } else {
-                resolve({ data: event.data.mask, height, width });
+                resolve(event.data.mask);
             }
         };
         const failed = () => {
@@ -107,8 +106,19 @@ const findPiece = async (picture: Blob, kind: tKind = 'fast', report?: tProgress
         };
         thread.addEventListener('message', done);
         thread.addEventListener('error', failed);
-        thread.postMessage({ height, id, kind, pixels, width }, [pixels.buffer]);
+        thread.postMessage({ ...size, id, kind, pixels }, pixels ? [pixels.buffer] : []);
     });
+
+/** Asks the model where the piece is: the fast one, or the precise one that is bigger and slower. The first time it is downloaded, `report` gets the percentage. */
+const findPiece = async (picture: Blob, kind: tKind = 'fast', report?: tProgress): Promise<iMask> => {
+    const { height, pixels, width } = await sample(picture);
+    const data = await ask(kind, { height, width }, pixels, report);
+    return { data: data as Uint8Array, height, width };
+};
+
+/** Downloads and starts a model without asking it anything */
+const warmUpSegmenter = async (kind: tKind, report?: tProgress): Promise<void> => {
+    await ask(kind, { height: 0, width: 0 }, undefined, report);
 };
 
 /** The biggest shape near the middle gets to stay: the label of each pixel, 0 for none, and the label to keep */
@@ -231,4 +241,4 @@ const shapeOf = (mask: iMask, cutoff: number, feather: number, solo: boolean): i
 };
 
 export type { iBox, iMask, iShape, tKind };
-export { findPiece, shapeOf };
+export { findPiece, shapeOf, warmUpSegmenter };

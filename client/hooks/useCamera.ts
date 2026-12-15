@@ -25,6 +25,7 @@ interface iSaved {
 
 // 4:3 is the whole sensor of a phone, a 16:9 or square format is a crop of it, which is what looks zoomed in
 const SIZE = { height: { ideal: 1440 }, width: { ideal: 1920 } };
+const DIGITAL_MAX = 5;
 
 const describe = (error: unknown): tState => {
     const name = (error as DOMException)?.name;
@@ -71,6 +72,10 @@ const useCamera = (preferredId: string, initial: tFacing, saved: iSaved, onChoos
     const [lenses, setLenses] = useState<iLens[]>([]);
     const [active, setActive] = useState('');
     const [mirrored, setMirrored] = useState(initial === 'user');
+    const [zoom, setZoomLevel] = useState(1);
+    const range = useRef({ hardware: false, max: DIGITAL_MAX, min: 1 });
+    const zoomRef = useRef(1);
+    zoomRef.current = zoom;
 
     const stop = useCallback(() => {
         stream.current?.getTracks().forEach((track) => track.stop());
@@ -109,7 +114,12 @@ const useCamera = (preferredId: string, initial: tFacing, saved: iSaved, onChoos
                 }
                 // The names and the full list are only there after the permission is given
                 const list = lensesOf(await navigator.mediaDevices.enumerateDevices());
-                const settings = next.getVideoTracks()[0]?.getSettings();
+                const track = next.getVideoTracks()[0];
+                const settings = track?.getSettings();
+                // Hardware zoom (Android): the range of the lens. iOS Safari has none, the picture is zoomed in the page then.
+                const capability = (track?.getCapabilities?.() as { zoom?: { max: number; min: number } } | undefined)?.zoom;
+                range.current = capability ? { hardware: true, max: Math.min(capability.max, 10), min: capability.min } : { hardware: false, max: DIGITAL_MAX, min: 1 };
+                setZoomLevel(Math.min(range.current.max, Math.max(range.current.min, 1)));
                 const used = list.find((lens) => lens.id === settings?.deviceId);
                 const front = settings?.facingMode ? settings.facingMode === 'user' : Boolean(used?.front);
                 current.current = { facing: front ? 'user' : 'environment', id: settings?.deviceId };
@@ -168,7 +178,22 @@ const useCamera = (preferredId: string, initial: tFacing, saved: iSaved, onChoos
 
     const retry = useCallback(() => start(current.current), [start]);
 
-    /** The picture as it is now, not mirrored (a shirt with text reads right) */
+    /** The zoom: the lens does it when it can (Android), otherwise the picture is cropped to the middle */
+    const setZoom = useCallback((value: number) => {
+        const { max, min } = range.current;
+        const next = Math.round(Math.min(max, Math.max(min, value)) * 100) / 100;
+        setZoomLevel(next);
+        if (range.current.hardware) {
+            void stream.current
+                ?.getVideoTracks()[0]
+                ?.applyConstraints({ advanced: [{ zoom: next } as MediaTrackConstraintSet] })
+                .catch(() => undefined);
+        }
+    }, []);
+
+    const resetZoom = useCallback(() => setZoom(1), [setZoom]);
+
+    /** The picture as it is now, not mirrored (a shirt with text reads right). A zoom the lens does not do is cropped here. */
     const capture = useCallback(
         (): Promise<Blob | null> =>
             new Promise((resolve) => {
@@ -177,10 +202,13 @@ const useCamera = (preferredId: string, initial: tFacing, saved: iSaved, onChoos
                     resolve(null);
                     return;
                 }
+                const factor = range.current.hardware ? 1 : Math.max(1, zoomRef.current);
+                const width = Math.round(source.videoWidth / factor);
+                const height = Math.round(source.videoHeight / factor);
                 const canvas = document.createElement('canvas');
-                canvas.width = source.videoWidth;
-                canvas.height = source.videoHeight;
-                canvas.getContext('2d')?.drawImage(source, 0, 0);
+                canvas.width = width;
+                canvas.height = height;
+                canvas.getContext('2d')?.drawImage(source, Math.round((source.videoWidth - width) / 2), Math.round((source.videoHeight - height) / 2), width, height, 0, 0, width, height);
                 canvas.toBlob(resolve, 'image/jpeg', 0.92);
             }),
         [],
@@ -189,7 +217,7 @@ const useCamera = (preferredId: string, initial: tFacing, saved: iSaved, onChoos
     const lens = lenses.find((item) => item.id === active) ?? null;
     const group = lenses.filter((item) => item.front === mirrored);
 
-    return { capture, flip, lens, lenses: group, mirrored, next, position: group.findIndex((item) => item.id === active) + 1, retry, state, video };
+    return { capture, flip, lens, lenses: group, mirrored, next, position: group.findIndex((item) => item.id === active) + 1, resetZoom, retry, setZoom, state, video, zoom, scaled: !range.current.hardware && zoom !== 1 };
 };
 
 export type { iChoice, iSaved, tFacing };

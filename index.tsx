@@ -44,7 +44,8 @@ void loadIdentity().then(() => {
     );
 });
 
-// Lets the browser start the app without a connection, only in a build: a dev server is not meant to be cached
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// Lets the browser start the app without a connection. In the dev server too (that is what runs behind homepie): the worker is
+// network first, so an online start always gets the newest files
+if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`));
 }

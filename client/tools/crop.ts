@@ -105,11 +105,65 @@ const smart = async (picture: Blob, params: iCropParams, kind: tKind, report?: (
     return { box: shape.box, height: found.height, mask: shape.alpha, scale, width: found.width };
 };
 
-/** The picture with the piece cut out: the mask is made on a smaller copy and is scaled up to the picture */
-const cutOut = async (picture: Blob, params: iCropParams, report?: (percent: number) => void): Promise<iCropResult> => {
+/** Where the piece is, found by the method of the parameters: the slow part of a cut, which does not change with the background */
+const findWork = async (picture: Blob, params: iCropParams, report?: (percent: number) => void): Promise<iWork> => {
+    if (params.method === 'classic') {
+        const bitmap = await decode(picture);
+        try {
+            return await classic(bitmap, params);
+        } finally {
+            bitmap.close();
+        }
+    }
+    return smart(picture, params, params.method, report);
+};
+
+const WORKING = 640;
+
+/** The shape of a picture that is cut out already (a PNG with a transparent background), null if it has none */
+const alphaWork = async (picture: Blob): Promise<iWork | null> => {
     const bitmap = await decode(picture);
     try {
-        const { box, height, mask, scale, width } = params.method === 'classic' ? await classic(bitmap, params) : await smart(picture, params, params.method, report);
+        const scale = Math.min(1, WORKING / Math.max(bitmap.width, bitmap.height));
+        const width = Math.max(8, Math.round(bitmap.width * scale));
+        const height = Math.max(8, Math.round(bitmap.height * scale));
+        const canvas = canvasOf(width, height);
+        const context = canvas.getContext('2d', { willReadFrequently: true })!;
+        context.drawImage(bitmap, 0, 0, width, height);
+        const { data } = context.getImageData(0, 0, width, height);
+        const mask = new Uint8Array(width * height);
+        let clear = 0;
+        let left = width;
+        let top = height;
+        let right = -1;
+        let bottom = -1;
+        for (let index = 0; index < mask.length; index += 1) {
+            const alpha = data[index * 4 + 3];
+            mask[index] = alpha;
+            clear += alpha < 250 ? 1 : 0;
+            if (alpha > 40) {
+                const x = index % width;
+                const y = (index - x) / width;
+                left = Math.min(left, x);
+                right = Math.max(right, x);
+                top = Math.min(top, y);
+                bottom = Math.max(bottom, y);
+            }
+        }
+        if (clear < mask.length * 0.01 || right < 0) {
+            return null;
+        }
+        return { box: { height: bottom - top + 1, width: right - left + 1, x: left, y: top }, height, mask, scale, width };
+    } finally {
+        bitmap.close();
+    }
+};
+
+/** The picture with the piece cut out of it: the mask was made on a smaller copy and is scaled up to the picture */
+const compose = async (picture: Blob, work: iWork, params: iCropParams): Promise<iCropResult> => {
+    const bitmap = await decode(picture);
+    try {
+        const { box, height, mask, scale, width } = work;
 
         // The mask on a canvas, scaled up to the picture
         const maskCanvas = canvasOf(width, height);
@@ -131,17 +185,17 @@ const cutOut = async (picture: Blob, params: iCropParams, report?: (percent: num
         const cover = alphaContext.getImageData(0, 0, full.width, full.height).data;
 
         const transparent = params.background === 'transparent';
-        if (params.background !== 'original') {
-            for (let index = 0; index < pixels.data.length; index += 4) {
-                const visible = cover[index + 3] / 255;
-                if (transparent) {
-                    pixels.data[index + 3] = cover[index + 3];
-                } else {
-                    for (let channel = 0; channel < 3; channel += 1) {
-                        pixels.data[index + channel] = Math.round(pixels.data[index + channel] * visible + 255 * (1 - visible));
-                    }
-                }
+        for (let index = 0; index < pixels.data.length; index += 4) {
+            if (transparent) {
+                pixels.data[index + 3] = cover[index + 3];
+                continue;
             }
+            // A JPEG has no alpha: what is clear in the source (a piece cut out before) would turn black, so it is blended onto white
+            const visible = (params.background === 'original' ? pixels.data[index + 3] : Math.min(cover[index + 3], pixels.data[index + 3])) / 255;
+            for (let channel = 0; channel < 3; channel += 1) {
+                pixels.data[index + channel] = Math.round(pixels.data[index + channel] * visible + 255 * (1 - visible));
+            }
+            pixels.data[index + 3] = 255;
         }
         context.putImageData(pixels, 0, 0);
 
@@ -165,5 +219,5 @@ const cutOut = async (picture: Blob, params: iCropParams, report?: (percent: num
     }
 };
 
-export type { iCropResult };
-export { cutOut, warmUpCrop };
+export type { iCropResult, iWork };
+export { alphaWork, compose, findWork, warmUpCrop };

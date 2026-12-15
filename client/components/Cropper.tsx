@@ -10,8 +10,8 @@ import { Segmented, Slider } from '@/ui/Field';
 import { Sheet } from '@/ui/Sheet';
 
 // Utility
-import { cutOut, warmUpCrop } from '@/tools/crop';
-import type { iCropResult } from '@/tools/crop';
+import { alphaWork, compose, findWork, warmUpCrop } from '@/tools/crop';
+import type { iCropResult, iWork } from '@/tools/crop';
 import { DEFAULT_CROP, LIMITS } from '@/tools/cropParams';
 import type { iCropParams, tBackground, tMethod } from '@/tools/cropParams';
 import { fileUrl } from '@/tools/files';
@@ -74,7 +74,9 @@ export const Cropper = ({ onApply, onClose, onDefault, params: initial, source }
     const [message, setMessage] = useState('');
     const [open, setOpen] = useState(false);
     const [saved, setSaved] = useState(false);
+    const [finished, setFinished] = useState(false);
     const picture = useRef<Promise<Blob> | null>(null);
+    const work = useRef<iWork | null>(null);
     // A newer run makes the older one's answer worthless
     const run = useRef(0);
 
@@ -88,13 +90,18 @@ export const Cropper = ({ onApply, onClose, onDefault, params: initial, source }
         return picture.current;
     }, [source]);
 
+    /** `again`: the piece is not looked for again, only put on the background of the parameters */
     const cut = useCallback(
-        async (settings: iCropParams) => {
+        async (settings: iCropParams, again = false) => {
             const mine = ++run.current;
             setState('working');
             setMessage('');
             try {
-                const answer = await cutOut(await loadSource(), settings, (percent) => setMessage(`Getting the model: ${percent}%`));
+                const blob = await loadSource();
+                if (!again || !work.current) {
+                    work.current = await findWork(blob, settings, (percent) => setMessage(`Getting the model: ${percent}%`));
+                }
+                const answer = await compose(blob, work.current, settings);
                 if (mine === run.current) {
                     setMessage('');
                     setResult(answer);
@@ -112,10 +119,24 @@ export const Cropper = ({ onApply, onClose, onDefault, params: initial, source }
     );
 
     useEffect(() => {
-        if (initial.method === 'classic') {
-            void warmUpCrop();
-        }
-        void cut(initial);
+        // A picture that is cut out already (a transparent PNG) only gets another background, it is not cut again
+        loadSource()
+            .then((blob) => alphaWork(blob))
+            .catch(() => null)
+            .then((known) => {
+                if (known) {
+                    work.current = known;
+                    setFinished(true);
+                    const next = { ...initial, background: 'transparent' as const };
+                    setParams(next);
+                    void cut(next, true);
+                    return;
+                }
+                if (initial.method === 'classic') {
+                    void warmUpCrop();
+                }
+                void cut(initial);
+            });
         // Once, the parameters are cut again by hand
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -133,6 +154,16 @@ export const Cropper = ({ onApply, onClose, onDefault, params: initial, source }
     const set = <K extends keyof iCropParams>(key: K, value: iCropParams[K]) => {
         setParams((current) => ({ ...current, [key]: value }));
         setSaved(false);
+    };
+
+    // The background does not change where the piece is: it is put on it at once, without looking for the piece again
+    const setBackground = (background: tBackground) => {
+        const next = { ...params, background };
+        setParams(next);
+        setSaved(false);
+        if (work.current) {
+            void cut(next, true);
+        }
     };
 
     const busy = state === 'loading' || state === 'working';
@@ -172,8 +203,8 @@ export const Cropper = ({ onApply, onClose, onDefault, params: initial, source }
                 </div>
 
                 <div className='crop__actions'>
-                    <Button icon={<Icon name='shuffle' />} disabled={busy} onClick={() => void cut(params)}>
-                        Cut again
+                    <Button icon={<Icon name='shuffle' />} disabled={busy} onClick={() => void cut(params, finished)}>
+                        {finished ? 'Apply' : 'Cut again'}
                     </Button>
                     <Button aria-expanded={open} icon={<Icon name={open ? 'chevron-down' : 'chevron-right'} />} onClick={() => setOpen((value) => !value)}>
                         Parameters
@@ -182,10 +213,19 @@ export const Cropper = ({ onApply, onClose, onDefault, params: initial, source }
 
                 {open && (
                     <div className='crop__params'>
-                        <Segmented label='Method' value={params.method} options={METHODS} onChange={(value) => set('method', value)} />
-                        <Segmented label='Background' value={params.background} options={BACKGROUNDS} onChange={(value) => set('background', value)} />
-                        {params.method !== 'classic' && <Segmented label='Pieces' value={params.solo ? 'solo' : 'all'} options={SOLO} onChange={(value) => set('solo', value === 'solo')} />}
-                        {SLIDERS.filter((slider) => slider.methods.includes(params.method)).map((slider) => (
+                        {finished ? (
+                            <p className='muted'>This picture is cut out already: choose the background it gets. The original is not kept, so it cannot be cut again.</p>
+                        ) : (
+                            <Segmented label='Method' value={params.method} options={METHODS} onChange={(value) => set('method', value)} />
+                        )}
+                        <Segmented
+                            label='Background'
+                            value={params.background}
+                            options={finished ? BACKGROUNDS.filter((item) => item.value !== 'original') : BACKGROUNDS}
+                            onChange={setBackground}
+                        />
+                        {!finished && params.method !== 'classic' && <Segmented label='Pieces' value={params.solo ? 'solo' : 'all'} options={SOLO} onChange={(value) => set('solo', value === 'solo')} />}
+                        {SLIDERS.filter((slider) => (finished ? slider.key === 'padding' : slider.methods.includes(params.method))).map((slider) => (
                             <Slider
                                 key={slider.key}
                                 label={slider.label}

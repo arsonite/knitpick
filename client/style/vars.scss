@@ -126,3 +126,16 @@ body {
     color: var(--text-primary);
     font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
 }
+
+// The page runs under the status bar of the iPhone: the toasts sit below it
+.tea-toast-container.tea-toast-container--top-center,
+.tea-toast-container.tea-toast-container--top-left,
+.tea-toast-container.tea-toast-container--top-right {
+    top: calc(env(safe-area-inset-top) + 10px);
+}
+
+.tea-toast-container.tea-toast-container--bottom-center,
+.tea-toast-container.tea-toast-container--bottom-left,
+.tea-toast-container.tea-toast-container--bottom-right {
+    bottom: calc(env(safe-area-inset-bottom) + 90px);
+}

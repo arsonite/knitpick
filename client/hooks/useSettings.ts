@@ -25,6 +25,7 @@ import { scopedName } from '@teatype/sync';
 // Utility
 import { DEFAULT_WEIGHTS } from '@/tools/suggest';
 import { DEFAULT_CROP, sanitizeCrop } from '@/tools/cropParams';
+import type { tAssist } from '@/tools/isolate';
 import type { iCropParams } from '@/tools/cropParams';
 import type { iWeights } from '@/tools/suggest';
 import type { iPlace } from '@/tools/weather';
@@ -38,6 +39,8 @@ interface iSettings {
     advanceState: boolean;
     /** A picture of a piece is looked at by CLIP (type, look) as soon as it is taken */
     analyze: boolean;
+    /** What cuts the piece out before CLIP looks at it: the small model, OpenCV, or nothing (the whole picture is looked at) */
+    assist: tAssist;
     /** The back camera and the front camera each remembers its lens (the ultra wide, say) */
     cameraBackId: string;
     cameraFrontId: string;
@@ -60,6 +63,7 @@ const DEFAULTS: iSettings = {
     accentColor: DEFAULT_ACCENT,
     advanceState: true,
     analyze: true,
+    assist: 'ai',
     cameraBackId: '',
     cameraFacing: 'environment',
     cameraFrontId: '',
@@ -82,6 +86,7 @@ const sanitize = (stored: Partial<iSettings>): iSettings => ({
     accentColor: sanitizeAccent(stored.accentColor, DEFAULT_ACCENT),
     advanceState: stored.advanceState ?? DEFAULTS.advanceState,
     analyze: stored.analyze ?? DEFAULTS.analyze,
+    assist: stored.assist === 'opencv' || stored.assist === 'off' ? stored.assist : 'ai',
     cameraBackId: typeof stored.cameraBackId === 'string' ? stored.cameraBackId : '',
     cameraFacing: stored.cameraFacing === 'user' ? 'user' : 'environment',
     cameraFrontId: typeof stored.cameraFrontId === 'string' ? stored.cameraFrontId : '',

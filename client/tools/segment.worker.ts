@@ -19,6 +19,8 @@
 
 import { AutoModel, env, RawImage, Tensor } from '@huggingface/transformers';
 
+import { localRuntime } from '@/tools/runtime';
+
 interface iSpec {
     dtype: 'fp32' | 'q8';
     id: string;
@@ -43,7 +45,8 @@ interface iRequest {
     height: number;
     id: number;
     kind: tKind;
-    pixels: Uint8ClampedArray;
+    /** Missing: the model is only loaded, not asked */
+    pixels?: Uint8ClampedArray;
     width: number;
 }
 
@@ -55,6 +58,7 @@ interface iScope {
 const scope = self as unknown as iScope;
 
 env.allowLocalModels = false;
+localRuntime(env as never);
 
 type tModel = Awaited<ReturnType<typeof AutoModel.from_pretrained>>;
 
@@ -124,6 +128,10 @@ scope.onmessage = async (event) => {
     const { height, id, kind, pixels, width } = event.data;
     try {
         const model = await load(kind);
+        if (!pixels) {
+            scope.postMessage({ id });
+            return;
+        }
         const { input, size } = SPECS[kind];
         const output = (await model({ [input]: await toTensor(kind, pixels, width, height) })) as Record<string, Tensor>;
         const small = new RawImage(toMask(output, size), size, size, 1);

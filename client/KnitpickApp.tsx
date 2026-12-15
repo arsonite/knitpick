@@ -134,6 +134,7 @@ const Knitpick = ({ stored }: { stored: tStored }) => {
                     settings={settings}
                     mode={mode}
                     onChoose={chooseCamera}
+                    onAssist={(assist) => change('assist', assist)}
                     onClose={goBack}
                     onEdit={setEditing}
                     onLog={(id) => navigate(['log'], { edit: id })}

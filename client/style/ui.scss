@@ -717,7 +717,7 @@ body.light-mode {
     flex-direction: column;
 
     max-height: 92vh;
-    max-height: 92dvh;
+    max-height: min(92dvh, 100%);
     width: 100%;
     max-width: 560px;
     padding-bottom: env(safe-area-inset-bottom);
@@ -730,7 +730,7 @@ body.light-mode {
 
     &--full {
         height: 92vh;
-        height: 92dvh;
+        height: min(92dvh, 100%);
     }
 
     &__grip {
@@ -1055,10 +1055,42 @@ body.light-mode {
         height: 100%;
         width: 100%;
         object-fit: cover;
+        // The zoom of a lens that cannot zoom (iOS): the picture is scaled from the middle, and the shot is cropped to match
+        transform: scale(var(--zoom, 1));
 
         &--mirrored {
-            transform: scaleX(-1);
+            transform: scale(calc(var(--zoom, 1) * -1), var(--zoom, 1));
         }
+    }
+
+    // Covers the picture and takes the pinch and the double tap: the controls are above it
+    &__gestures {
+        position: absolute;
+        inset: 0;
+
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+
+    &__zoom {
+        position: absolute;
+        top: calc(74px + env(safe-area-inset-top));
+        left: 50%;
+        z-index: 3;
+
+        padding: 5px 12px;
+
+        background: rgba(0, 0, 0, 0.55);
+        border: 0;
+        border-radius: 99px;
+        color: #ffd60a;
+        cursor: pointer;
+        font: inherit;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        transform: translateX(-50%);
     }
 
     &__flash {
@@ -1297,6 +1329,16 @@ body.light-mode {
         &.is-on {
             background: #fff;
             color: #000;
+        }
+
+        &--label {
+            display: inline-flex;
+            align-items: center;
+
+            background: transparent;
+            border-color: transparent;
+            color: rgba(255, 255, 255, 0.8);
+            pointer-events: none;
         }
     }
 

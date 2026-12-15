@@ -24,7 +24,7 @@ import { downloadFile, pickTextFile } from '@teatype/toolkit/file';
 
 // Components
 import { Icon } from '@/components/Icon';
-import { KeyField, LibraryEditor, PlaceField, TypesEditor, ViewportInfo } from '@/components/SettingsParts';
+import { CareStatesEditor, KeyField, LibraryEditor, PlaceField, TypesEditor, ViewportInfo } from '@/components/SettingsParts';
 import { Button } from '@/ui/Button';
 import { Segmented, Switch } from '@/ui/Field';
 import { Group, Row } from '@/ui/Settings';
@@ -36,21 +36,60 @@ import { DEFAULT_ACCENT } from '@/hooks/useSettings';
 import type { tKnitpick } from '@/hooks/useKnitpick';
 
 // Utility
-import { isReady, warmUp } from '@/tools/clip';
+import { warmUp } from '@/tools/clip';
+import { warmUpCrop } from '@/tools/crop';
 import { embedImages } from '@/tools/files';
+import { ASSISTS } from '@/tools/isolate';
+import { warmUpSegmenter } from '@/tools/segment';
 import { BACKUP_TYPE, EXPORT_TYPE, backupFile, clothesCsv, exportFile, parseTables } from '@/tools/transfer';
 import type { tExportKind } from '@/tools/transfer';
 
-type tCategory = 'appearance' | 'data' | 'smart' | 'wardrobe';
+type tCategory = 'appearance' | 'data' | 'smart' | 'templates' | 'wardrobe';
+type tTemplate = 'brand' | 'material' | 'states' | 'tags' | 'types';
 
 const CATEGORIES: { id: tCategory; label: string }[] = [
     { id: 'appearance', label: 'Look' },
     { id: 'wardrobe', label: 'Wardrobe' },
+    { id: 'templates', label: 'Templates' },
     { id: 'smart', label: 'Smart' },
     { id: 'data', label: 'Data' },
 ];
 
+const TEMPLATES: { label: string; value: tTemplate }[] = [
+    { label: 'Types', value: 'types' },
+    { label: 'Care states', value: 'states' },
+    { label: 'Tags', value: 'tags' },
+    { label: 'Brands', value: 'brand' },
+    { label: 'Materials', value: 'material' },
+];
+
 const stamp = () => new Date().toISOString().slice(0, 10);
+
+interface iModel {
+    id: string;
+    label: string;
+    load: (report: (percent: number) => void) => Promise<unknown>;
+    /** Part of "Download all" */
+    offline: boolean;
+    size: string;
+}
+
+const MODELS: iModel[] = [
+    { id: 'clip', label: 'CLIP', load: warmUp, offline: true, size: '150 MB' },
+    { id: 'fast', label: 'Cutting out: fast', load: (report) => warmUpSegmenter('fast', report), offline: true, size: '5 MB' },
+    { id: 'opencv', label: 'Cutting out: OpenCV', load: () => warmUpCrop(), offline: true, size: '10 MB' },
+    { id: 'precise', label: 'Cutting out: precise', load: (report) => warmUpSegmenter('precise', report), offline: false, size: '44 MB, non-commercial licence' },
+];
+
+const DOWNLOADED = 'knitpick-models';
+const downloaded = (): string[] => {
+    try {
+        return JSON.parse(localStorage.getItem(DOWNLOADED) ?? '[]');
+    } catch {
+        return [];
+    }
+};
+const remember = (id: string) => localStorage.setItem(DOWNLOADED, JSON.stringify([...new Set([...downloaded(), id])]));
 
 interface iSettingsViewProps {
     data: tKnitpick;
@@ -65,8 +104,9 @@ interface iSettingsViewProps {
 /** The settings of the app, one topic at a time. Those of the look, the camera and the weather are kept on this device only. */
 export const SettingsView = ({ data, onApply, onChange, onClose, settings, toast }: iSettingsViewProps) => {
     const confirm = useConfirm();
-    const [model, setModel] = useState(isReady() ? 'Ready' : '');
+    const [models, setModels] = useState<Record<string, string>>(() => Object.fromEntries(downloaded().map((id) => [id, 'Ready'])));
     const [category, setCategory] = useState<tCategory>('appearance');
+    const [template, setTemplate] = useState<tTemplate>('types');
 
     const refetch = async () => {
         // What is not on the server yet is sent first, so only what could not be sent is lost
@@ -134,15 +174,29 @@ export const SettingsView = ({ data, onApply, onChange, onClose, settings, toast
         toast.success(added ? `${added} row${added === 1 ? '' : 's'} imported` : 'Nothing new in this file');
     };
 
-    const loadModel = async () => {
+    const loadModel = async (id: string) => {
+        const model = MODELS.find((item) => item.id === id);
+        if (!model) {
+            return;
+        }
         try {
-            await warmUp((percent) => setModel(`${percent}%`));
-            setModel('Ready');
+            await model.load((percent) => setModels((current) => ({ ...current, [id]: `${percent}%` })));
+            setModels((current) => ({ ...current, [id]: 'Ready' }));
+            remember(id);
         } catch (error) {
-            setModel('');
+            setModels((current) => ({ ...current, [id]: '' }));
             data.onError(error);
         }
     };
+
+    const loadAll = async () => {
+        for (const model of MODELS.filter((item) => item.offline && models[item.id] !== 'Ready')) {
+            await loadModel(model.id);
+        }
+        toast.success('Everything for working offline is on this device');
+    };
+
+    const modelLine = (id: string) => (models[id] === 'Ready' ? 'On this device.' : models[id] ? `Downloading: ${models[id]}` : 'Not downloaded yet: it is fetched with the first picture that needs it.');
 
     return (
         <div className='page settings'>
@@ -197,12 +251,22 @@ export const SettingsView = ({ data, onApply, onChange, onClose, settings, toast
                             <Switch checked={settings.advanceState} onChange={(value) => onChange('advanceState', value)} />
                         </Row>
                     </Group>
-                    <Group title='Types and care states'>
-                        <Row label='Edit' stacked>
-                            <TypesEditor data={data} />
-                        </Row>
-                    </Group>
                 </>
+            )}
+
+            {category === 'templates' && (
+                <Group title='Templates' description='The types, care states, tags, brands and materials of the wardrobe. Rename or delete them here, or bring the usual ones back: nothing that is there is added twice.'>
+                    <Row label='Template' stacked>
+                        <Segmented label='Template' value={template} options={TEMPLATES} onChange={setTemplate} />
+                    </Row>
+                    <Row label={TEMPLATES.find((item) => item.value === template)?.label ?? ''} stacked>
+                        {template === 'types' && <TypesEditor data={data} onDone={toast.success} />}
+                        {template === 'states' && <CareStatesEditor data={data} onDone={toast.success} />}
+                        {template === 'tags' && <LibraryEditor data={data} field='tags' onDone={toast.success} />}
+                        {template === 'brand' && <LibraryEditor data={data} field='brand' onDone={toast.success} />}
+                        {template === 'material' && <LibraryEditor data={data} field='material' onDone={toast.success} />}
+                    </Row>
+                </Group>
             )}
 
             {category === 'smart' && (
@@ -230,12 +294,23 @@ export const SettingsView = ({ data, onApply, onChange, onClose, settings, toast
                         <Row label='Look at new pictures' description='Fills in the type, color, material, pattern, style, season and fit of a piece from its picture, and makes it findable by Scan.'>
                             <Switch checked={settings.analyze} onChange={(value) => onChange('analyze', value)} />
                         </Row>
-                        <Row
-                            label='Download the model now'
-                            description={model === 'Ready' ? 'The model is loaded.' : model ? `Downloading: ${model}` : 'Otherwise it is downloaded with the first picture.'}
-                        >
-                            <Button onClick={() => void loadModel()}>{model === 'Ready' ? 'Loaded' : 'Download'}</Button>
+                        <Row label='Crop the piece first' description='What cuts the piece out of its background before CLIP and the color look at it, so a carpet or a wall is not taken for its color. The AI is small and fast, OpenCV (GrabCut) uses your crop settings. Off: the whole picture is looked at.'>
+                            <Segmented label='Crop for CLIP' value={settings.assist} options={ASSISTS} onChange={(value) => onChange('assist', value)} />
                         </Row>
+                    </Group>
+                    <Group title='Models' description='Everything runs on this device. Downloaded once, they are kept by the browser and the app works without a connection after that.'>
+                        <Row label='Download for offline use' description='CLIP, the fast cutting model and OpenCV: about 165 MB. Use wifi.'>
+                            <Button theme='filled' onClick={() => void loadAll()}>
+                                Download all
+                            </Button>
+                        </Row>
+                        {MODELS.map((model) => (
+                            <Row key={model.id} label={model.label} description={`${modelLine(model.id)} About ${model.size}.`}>
+                                <Button disabled={models[model.id]?.endsWith('%')} onClick={() => void loadModel(model.id)}>
+                                    {models[model.id] === 'Ready' ? 'Loaded' : 'Download'}
+                                </Button>
+                            </Row>
+                        ))}
                     </Group>
                     <Group title='Integrations' description='Keys are kept by the server, per user, as plain text for now. The browser only gets to know that one is set.'>
                         <Row label='Google Cloud Vision' stacked description='Scan can search the web for a piece with it (web detection).'>
@@ -258,11 +333,6 @@ export const SettingsView = ({ data, onApply, onChange, onClose, settings, toast
                             <Button theme='danger' onClick={() => void refetch()}>
                                 Clear
                             </Button>
-                        </Row>
-                    </Group>
-                    <Group title='Tags, brands and materials' description='Typed once on a piece, then offered everywhere. Rename one here to change it on every piece, or delete it.'>
-                        <Row label='Edit' stacked>
-                            <LibraryEditor data={data} onDone={toast.success} />
                         </Row>
                     </Group>
                     <Group title='Backup' description='One file with the whole wardrobe, the outfits, the log and the settings of this device. The pictures are in it.'>

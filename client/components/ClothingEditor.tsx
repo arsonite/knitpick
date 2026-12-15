@@ -111,7 +111,7 @@ export const ClothingEditor = ({ clothing, data, onChange, onClose, settings }: 
             setDraft((current) => ({ ...current, embedding: '', image, thumbnail }));
             setStatus(settings.analyze ? 'Looking at it …' : '');
             const found: iAnalysis = settings.analyze
-                ? await analyzePicture(image, types, (percent) => setStatus(`Loading the model for the first time: ${percent}%`))
+                ? await analyzePicture(image, types, (percent) => setStatus(`Loading the model for the first time: ${percent}%`), { crop: settings.crop, mode: settings.assist })
                 : { color: (await dominantColor(image).catch(() => '')) || undefined, found: [], tags: [] };
             // What was typed while the picture was looked at stays
             setDraft((current) => {
@@ -335,6 +335,7 @@ export const ClothingEditor = ({ clothing, data, onChange, onClose, settings }: 
                 <CameraSheet
                     data={data}
                     settings={settings}
+                    onAssist={(assist) => onChange('assist', assist)}
                     onClose={() => setShooting(false)}
                     onShot={(picture) => void pickImage(picture)}
                 />

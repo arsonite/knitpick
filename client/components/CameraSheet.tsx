@@ -4,6 +4,7 @@
 
 // React imports
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 
 // Components
@@ -16,6 +17,7 @@ import { isTopLayer } from '@/ui/Sheet';
 
 // Hooks
 import { useCamera } from '@/hooks/useCamera';
+import { usePinchZoom } from '@/hooks/usePinchZoom';
 import type { iChoice } from '@/hooks/useCamera';
 import type { tKnitpick } from '@/hooks/useKnitpick';
 import type { iSettings } from '@/hooks/useSettings';
@@ -28,6 +30,8 @@ import { warmUp } from '@/tools/clip';
 import { dominantColor } from '@/tools/color';
 import { today } from '@/tools/dates';
 import { makePictures } from '@/tools/files';
+import { ASSISTS } from '@/tools/isolate';
+import type { tAssist } from '@/tools/isolate';
 import { recentTypes, rememberType } from '@/tools/recent';
 import { typeIcon } from '@/tools/typeIcons';
 import { blend } from '@/tools/vector';
@@ -54,6 +58,8 @@ interface iCameraSheetProps {
     /** The picture of a scan: the scan page takes it from here */
     onScan?: (picture: Blob) => void;
     onChoose?: (choice: iChoice) => void;
+    /** What cuts the piece out for CLIP was chosen: the options are only shown when this is set */
+    onAssist?: (assist: tAssist) => void;
 }
 
 type tStatus = 'analyzing' | 'done' | 'failed' | 'plain' | 'queued';
@@ -82,9 +88,10 @@ const MODE_LIST: tCameraMode[] = ['clothing', 'log', 'scan'];
 
 const HOLD = 450; // ms until a press of the shutter is a hold
 
-export const CameraSheet = ({ data, enrich, mode: chosen = 'clothing', onChoose, onClose, onEdit, onLog, onMode, onScan, onShot, settings }: iCameraSheetProps) => {
+export const CameraSheet = ({ data, enrich, mode: chosen = 'clothing', onAssist, onChoose, onClose, onEdit, onLog, onMode, onScan, onShot, settings }: iCameraSheetProps) => {
     const mode: tCameraMode = enrich ? 'clothing' : chosen;
     const camera = useCamera(settings.cameraId, settings.cameraFacing, { back: settings.cameraBackId, front: settings.cameraFrontId }, onChoose);
+    const pinch = usePinchZoom(camera.zoom, camera.setZoom, camera.resetZoom);
     const { weather } = useWeather(settings.place);
     const root = useRef<HTMLDivElement>(null);
     const gallery = useRef<HTMLInputElement>(null);
@@ -184,7 +191,7 @@ export const CameraSheet = ({ data, enrich, mode: chosen = 'clothing', onChoose,
         async (id: string, image: string, photo?: string) => {
             update(id, { status: 'analyzing' });
             try {
-                const found = await analyzePicture(image, data.categoryList);
+                const found = await analyzePicture(image, data.categoryList, undefined, { crop: settings.crop, mode: settings.assist });
                 if (photo) {
                     data.clothingPhotos.patch(photo, { embedding: found.embedding ?? '' });
                 }
@@ -195,7 +202,7 @@ export const CameraSheet = ({ data, enrich, mode: chosen = 'clothing', onChoose,
                 update(id, { status: 'failed' });
             }
         },
-        [data, merge, onError, update],
+        [data, merge, onError, settings.assist, settings.crop, update],
     );
 
     const saveLog = useCallback(
@@ -322,7 +329,20 @@ export const CameraSheet = ({ data, enrich, mode: chosen = 'clothing', onChoose,
 
     return createPortal(
         <div ref={root} className='camera' role='dialog' aria-modal='true' aria-label='Camera'>
-            <video ref={camera.video} className={`camera__video ${camera.mirrored ? 'camera__video--mirrored' : ''}`} playsInline muted autoPlay />
+            <video
+                ref={camera.video}
+                className={`camera__video ${camera.mirrored ? 'camera__video--mirrored' : ''}`}
+                style={camera.scaled ? ({ '--zoom': camera.zoom } as CSSProperties) : undefined}
+                playsInline
+                muted
+                autoPlay
+            />
+            <div className='camera__gestures' {...pinch} />
+            {camera.zoom !== 1 && (
+                <button type='button' className='camera__zoom' aria-label='Reset the zoom' onClick={camera.resetZoom}>
+                    {camera.zoom.toFixed(1)}×
+                </button>
+            )}
             {flash > 0 && <div key={flash} className='camera__flash' />}
 
             <header className='camera__top'>
@@ -444,6 +464,23 @@ export const CameraSheet = ({ data, enrich, mode: chosen = 'clothing', onChoose,
                         <button type='button' className='camera__type' aria-label='Choose a type' onClick={() => setChoosingType(true)}>
                             + Type
                         </button>
+                    </div>
+                )}
+                {settings.analyze && onAssist && !enrich && mode !== 'log' && (
+                    <div className='camera__types' role='radiogroup' aria-label='Cut the piece out for CLIP with'>
+                        <span className='camera__type camera__type--label'>Crop for CLIP</span>
+                        {ASSISTS.map((item) => (
+                            <button
+                                key={item.value}
+                                type='button'
+                                role='radio'
+                                aria-checked={item.value === settings.assist}
+                                className={`camera__type ${item.value === settings.assist ? 'is-on' : ''}`}
+                                onClick={() => onAssist(item.value)}
+                            >
+                                {item.label}
+                            </button>
+                        ))}
                     </div>
                 )}
                 {modes.length > 0 && (
