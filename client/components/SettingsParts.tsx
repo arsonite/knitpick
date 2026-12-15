@@ -174,7 +174,7 @@ export const TypesEditor = ({ data }: { data: tKnitpick }) => {
             <p className='muted'>Wearing a piece moves it one state on. Only pieces in a clean state are suggested.</p>
             {data.stateList.map((state, index) => (
                 <div key={state.id} className='setting-row'>
-                    <Input aria-label='Name' value={state.name} onChange={(event) => data.wornStates.patch(state.id, { name: event.target.value })} />
+                    <Input aria-label='Name' clearable={false} value={state.name} onChange={(event) => data.wornStates.patch(state.id, { name: event.target.value })} />
                     <Switch label='Clean' checked={state.clean !== false} onChange={(clean) => data.wornStates.patch(state.id, { clean })} />
                     <button className='mini' disabled={index === 0} aria-label='Earlier' onClick={() => move(index, -1)}>
                         <Icon name='chevron-left' />
@@ -195,7 +195,7 @@ export const TypesEditor = ({ data }: { data: tKnitpick }) => {
             <p className='muted'>The layer is where the type goes in an outfit, the warmth (0 to 5) is matched to the weather.</p>
             {data.categoryList.map((category) => (
                 <div key={category.id} className='setting-row'>
-                    <Input aria-label='Name' value={category.name} onChange={(event) => data.categories.patch(category.id, { name: event.target.value })} />
+                    <Input aria-label='Name' clearable={false} value={category.name} onChange={(event) => data.categories.patch(category.id, { name: event.target.value })} />
                     <Select
                         aria-label='Layer'
                         value={category.slot ?? ''}

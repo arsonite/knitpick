@@ -74,7 +74,10 @@ Everything works without any key. The one thing that calls a paid service (Googl
 -   [x] Wardrobe as a **picture grid** with search and filters by type and state
 -   [x] Clothing with its own data: **name, brand, colour, material** and a **worn state** that is described by yourself and counted
 -   [x] Types and care states are edited in Settings, with "Add the usual types" (jackets, sweaters, t-shirts, jeans, shoes, socks, accessories ...)
--   [x] Archive instead of delete, so outfits and statistics keep what they used; deleting a piece removes it from outfits and the log
+-   [x] **Vault** instead of delete: pieces in storage leave the wardrobe and suggestions, keep their history, and can be taken out again; deleting a piece removes it from outfits and the log
+-   [x] **Select** several pieces to mark them washed, put them in the laundry or the vault, or take them out of it
+-   [x] **Laundry** under More: every piece in a not-clean state, split into loads (whites, lights, colours, darks, denim, delicates, hand wash) with a programme and tips. A suggestion, the care label decides
+-   [x] **Type picker** with search, group filters, small icons and recent types; brand and material **autocomplete** from what you already own; an **x** on every field to reset it
 -   [x] Pictures are files: a small thumbnail for the lists, the full picture loaded only when needed
 
 ### 2. Outfits and dressing
@@ -92,7 +95,10 @@ Everything works without any key. The one thing that calls a paid service (Googl
 
 -   [x] **Quick add**: the types used last are offered first
 -   [x] **Instant camera** in the dock: live preview, cycling through all cameras (4:3, the whole sensor), shutter, instant save, instant CLIP analysis (type, colour, material, pattern, fit, season, style) filling the piece without overwriting what you typed
--   [x] **Hold the camera button**: new wardrobe entry, outfit of the day, scan in a shop
+-   [x] **Hold the camera button**: new clothing, pieces, outfit of the day, scan in a shop
+-   [x] **New clothing** (camera mode) is the enrich mode: the first picture creates the piece, every further picture is attached to it (`ClothingPhoto`), and CLIP merges what it sees: the piece embedding becomes the average, tags are merged, and name, size, material, colour and notes are filled where empty. **Next clothing** starts a new one; **More pictures** in the editor adds to an existing piece
+-   [x] **Pieces** (camera mode): every picture is a new piece, for digitalizing a pile quickly
+-   [x] CLIP autofills the **name** ("Dark grey striped t-shirt"), type, colour, notes and, when a size label is in the picture, the **size**
 -   [x] **Sizes** are a dropdown from XS to XXL; Settings > Wardrobe can add XXXS, XXS and 3XL to 5XL
 -   [x] **CLIP in the browser** (transformers.js, wasm) suggests the type and finds **similar pieces**; the colour is read from the picture
 -   [x] **Scan**: take a picture of anything and see which pieces of yours look most like it and what goes with it
@@ -121,7 +127,8 @@ The HSDB models in `server/models`:
 | ------------ | -------------------------------------------------------------------------------------------------- |
 | `Category`   | the type: name, group, layer (`slot`), warmth 0 to 5, position                                      |
 | `WornState`  | the care states you describe yourself (clean, worn once, in the laundry ...), and whether it is `clean` |
-| `Clothing`   | name, brand, colour, material, size, price, tags, notes, archived, `category`, `worn_state`, `image`, `thumbnail`, CLIP `embedding` |
+| `Clothing`   | name, brand, colour, material, size, price, tags, notes, archived (the vault), `category`, `worn_state`, `image`, `thumbnail`, CLIP `embedding` |
+| `ClothingPhoto` | an extra picture of one `Clothing`: `image`, `thumbnail`, `embedding`                              |
 | `Outfit`     | name, notes, archived, `image`, `thumbnail`, `embedding`                                            |
 | `OutfitSlot` | one `Clothing` in one layer of an `Outfit`, with its position                                        |
 | `WearLog`    | date, notes, weather, `outfit`, `photo`                                                             |
