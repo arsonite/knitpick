@@ -165,7 +165,7 @@ body.light-mode {
         position: relative;
         display: block;
 
-        .icon {
+        > .icon {
             position: absolute;
             top: 50%;
             right: 14px;
@@ -176,11 +176,141 @@ body.light-mode {
         }
     }
 
+    &__control--clear {
+        padding-right: 44px;
+    }
+
+    &__clear {
+        position: absolute;
+        top: 0;
+        right: 0;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 44px;
+        width: 44px;
+        padding: 0;
+
+        background: none;
+        border: 0;
+        color: var(--text-secondary);
+        cursor: pointer;
+        font-size: 16px;
+
+        .icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 22px;
+            width: 22px;
+
+            background: var(--bg-secondary);
+            border-radius: 50%;
+            font-size: 12px;
+        }
+    }
+
+    &--select &__clear {
+        right: 28px;
+    }
+
     select.field__control {
         appearance: none;
         -webkit-appearance: none;
 
-        padding-right: 38px;
+        padding-right: 64px;
+    }
+}
+
+.picker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    cursor: pointer;
+    text-align: left;
+
+    &__icon {
+        font-size: 20px;
+        line-height: 1;
+    }
+
+    &__sheet {
+        padding-bottom: 12px;
+    }
+
+    &__groups {
+        flex-wrap: nowrap;
+        margin: 0 -16px;
+        overflow-x: auto;
+        padding: 0 16px;
+
+        .chip {
+            flex: none;
+            padding: 6px 12px;
+        }
+    }
+
+    &__none {
+        align-self: flex-start;
+    }
+}
+
+.typegrid {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+}
+
+.typetile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+
+    min-height: 72px;
+    padding: 10px 6px;
+
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    text-align: center;
+
+    &__icon {
+        font-size: 24px;
+        line-height: 1.1;
+    }
+
+    &--on {
+        background: var(--accent-glow);
+        border-color: var(--accent);
+    }
+
+    &--add {
+        border-style: dashed;
+    }
+}
+
+.suggest {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    min-width: 0;
+
+    &__chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .chip {
+        padding: 6px 12px;
     }
 }
 
@@ -798,7 +928,7 @@ body.light-mode {
 
     &__grid {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
     }
 }
 
@@ -981,6 +1111,44 @@ body.light-mode {
         margin-top: auto;
     }
 
+    // The piece the pictures are added to
+    &__target {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        max-width: calc(100% - 24px);
+        padding: 4px 4px 4px 14px;
+
+        background: rgba(0, 0, 0, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 99px;
+        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(14px);
+        color: #fff;
+        font-size: 12.5px;
+
+        span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        button {
+            flex: none;
+            min-height: 32px;
+            padding: 0 12px;
+
+            background: #fff;
+            border: 0;
+            border-radius: 99px;
+            color: #000;
+            cursor: pointer;
+            font: inherit;
+            font-weight: 600;
+        }
+    }
+
     &__modes {
         display: flex;
         gap: 2px;
@@ -1009,9 +1177,10 @@ body.light-mode {
 
     &__mode {
         min-height: 36px;
-        padding: 0 14px;
+        padding: 0 12px;
 
         border-radius: 99px;
+        white-space: nowrap;
 
         &.is-on {
             background: #fff;

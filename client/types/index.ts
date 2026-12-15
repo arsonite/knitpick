@@ -50,6 +50,13 @@ interface iClothing extends iRow {
     worn_state?: string;
 }
 
+interface iClothingPhoto extends iRow {
+    clothing: string;
+    embedding?: string;
+    image?: string;
+    thumbnail?: string;
+}
+
 interface iOutfit extends iRow {
     archived?: boolean;
     embedding?: string;
@@ -79,4 +86,4 @@ interface iWearItem extends iRow {
     log: string;
 }
 
-export type { iCategory, iClothing, iOutfit, iOutfitSlot, iRow, iWearItem, iWearLog, iWornState, tSlot };
+export type { iCategory, iClothing, iClothingPhoto, iOutfit, iOutfitSlot, iRow, iWearItem, iWearLog, iWornState, tSlot };

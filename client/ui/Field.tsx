@@ -1,7 +1,7 @@
 // Form controls for a phone: 16 px text (iOS zooms into smaller fields), 44 px high, the native pickers
 
 // React imports
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 
 // Components
@@ -9,21 +9,70 @@ import { Icon } from '@/components/Icon';
 
 interface iLabelProps {
     label?: string;
+    /** The x that empties the field, on by default */
+    clearable?: boolean;
 }
 
-export const Input = ({ className = '', label, ...rest }: InputHTMLAttributes<HTMLInputElement> & iLabelProps) => (
-    <label className={`field ${className}`.trim()}>
-        {label && <span className='field__label'>{label}</span>}
-        <input className='field__control' {...rest} />
-    </label>
+// Types of input that are picked, not typed: an x does not make sense there
+const PICKED = new Set(['checkbox', 'color', 'date', 'datetime-local', 'file', 'hidden', 'month', 'radio', 'range', 'time', 'week']);
+
+type tControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+/** Sets the value the way a user would, so the onChange of the field runs with it */
+const reset = (control: tControl | null, focus: boolean) => {
+    if (!control) {
+        return;
+    }
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(control), 'value')?.set?.call(control, '');
+    control.dispatchEvent(new Event(control instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true }));
+    if (focus) {
+        control.focus();
+    }
+};
+
+export const ClearButton = ({ onClear }: { onClear: () => void }) => (
+    <button
+        type='button'
+        className='field__clear'
+        aria-label='Clear'
+        onClick={(event) => {
+            event.preventDefault();
+            onClear();
+        }}
+    >
+        <Icon name='close' />
+    </button>
 );
 
-export const Textarea = ({ className = '', label, rows = 3, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & iLabelProps) => (
-    <label className={`field ${className}`.trim()}>
-        {label && <span className='field__label'>{label}</span>}
-        <textarea className='field__control' rows={rows} {...rest} />
-    </label>
-);
+const filled = (value: unknown): boolean => (typeof value === 'string' || typeof value === 'number') && String(value) !== '';
+
+export const Input = ({ className = '', clearable = true, label, ...rest }: InputHTMLAttributes<HTMLInputElement> & iLabelProps) => {
+    const control = useRef<HTMLInputElement>(null);
+    const clear = clearable && !PICKED.has(rest.type ?? 'text') && !rest.disabled && !rest.readOnly && Boolean(rest.onChange) && filled(rest.value);
+    return (
+        <label className={`field ${className}`.trim()}>
+            {label && <span className='field__label'>{label}</span>}
+            <span className='field__wrap field__wrap--clear'>
+                <input ref={control} className={`field__control ${clear ? 'field__control--clear' : ''}`.trim()} {...rest} />
+                {clear && <ClearButton onClear={() => reset(control.current, true)} />}
+            </span>
+        </label>
+    );
+};
+
+export const Textarea = ({ className = '', clearable = true, label, rows = 3, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & iLabelProps) => {
+    const control = useRef<HTMLTextAreaElement>(null);
+    const clear = clearable && !rest.disabled && !rest.readOnly && Boolean(rest.onChange) && filled(rest.value);
+    return (
+        <label className={`field ${className}`.trim()}>
+            {label && <span className='field__label'>{label}</span>}
+            <span className='field__wrap field__wrap--clear'>
+                <textarea ref={control} className={`field__control ${clear ? 'field__control--clear' : ''}`.trim()} rows={rows} {...rest} />
+                {clear && <ClearButton onClear={() => reset(control.current, true)} />}
+            </span>
+        </label>
+    );
+};
 
 interface iOption {
     disabled?: boolean;
@@ -31,22 +80,27 @@ interface iOption {
     value: string;
 }
 
-/** The select of the device: a wheel on iOS, a list on Android, which no custom dropdown matches on a phone */
-export const Select = ({ className = '', label, options, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & iLabelProps & { options: iOption[] }) => (
-    <label className={`field field--select ${className}`.trim()}>
-        {label && <span className='field__label'>{label}</span>}
-        <span className='field__wrap'>
-            <select className='field__control' {...rest}>
-                {options.map((option) => (
-                    <option key={option.value} value={option.value} disabled={option.disabled}>
-                        {option.label}
-                    </option>
-                ))}
-            </select>
-            <Icon name='chevron-down' />
-        </span>
-    </label>
-);
+/** The select of the device: a wheel on iOS, a list on Android, which no custom dropdown matches on a phone. The x is there when it has an empty option. */
+export const Select = ({ className = '', clearable = true, label, options, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & iLabelProps & { options: iOption[] }) => {
+    const control = useRef<HTMLSelectElement>(null);
+    const clear = clearable && !rest.disabled && Boolean(rest.onChange) && filled(rest.value) && options.some((option) => option.value === '' && !option.disabled);
+    return (
+        <label className={`field field--select ${className}`.trim()}>
+            {label && <span className='field__label'>{label}</span>}
+            <span className='field__wrap'>
+                <select ref={control} className='field__control' {...rest}>
+                    {options.map((option) => (
+                        <option key={option.value} value={option.value} disabled={option.disabled}>
+                            {option.label}
+                        </option>
+                    ))}
+                </select>
+                {clear && <ClearButton onClear={() => reset(control.current, false)} />}
+                <Icon name='chevron-down' />
+            </span>
+        </label>
+    );
+};
 
 interface iSwitchProps {
     checked: boolean;

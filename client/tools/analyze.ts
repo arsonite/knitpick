@@ -21,7 +21,7 @@
 // Utility
 import { classify, embedImage } from '@/tools/clip';
 import type { iScore } from '@/tools/clip';
-import { dominantColor } from '@/tools/color';
+import { colorName, dominantColor } from '@/tools/color';
 import { GROUPS, SEASON_TAGS } from '@/tools/looks';
 import type { tGroupName } from '@/tools/looks';
 import { encode } from '@/tools/vector';
@@ -39,16 +39,31 @@ interface iAnalysis {
     error?: string;
     embedding?: string;
     material?: string;
+    /** Only set when a size label is probably in the picture and CLIP reads it with confidence, otherwise it stays empty */
+    size?: string;
     /** The looks that fit, e.g. striped, casual, winter */
     tags: string[];
 }
 
 const SURE_TYPE = 0.35;
 const MAX_TAGS = 6;
+const SURE_SIZE = 0.6;
+const SURE_LABEL = 0.75;
+const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
 const answerOf = (scores: iScore[], group: tGroupName): iScore | undefined => {
     const best = scores[0];
     return best && best.score >= GROUPS[group].sure && !GROUPS[group].boring?.includes(best.label) ? best : undefined;
+};
+
+/** A size is only read when the picture looks like a close-up of a label, and then only when one size stands out */
+const readSize = async (vector: Float32Array): Promise<string | undefined> => {
+    const kind = await classify(vector, ['a close-up of a clothing size label with text', 'a photo of a piece of clothing, laid out or worn'], '{label}');
+    if (kind[0].label.startsWith('a photo') || kind[0].score < SURE_LABEL) {
+        return undefined;
+    }
+    const sizes = await classify(vector, SIZES, 'a clothing label that says size {label}');
+    return sizes[0].score >= SURE_SIZE ? sizes[0].label : undefined;
 };
 
 const analyzePicture = async (image: string, categories: iCategory[], report?: (percent: number) => void): Promise<iAnalysis> => {
@@ -74,6 +89,7 @@ const analyzePicture = async (image: string, categories: iCategory[], report?: (
         names.forEach((group) => answers[group] && result.found.push({ group, label: answers[group].label, score: answers[group].score }));
 
         result.material = answers.material?.label;
+        result.size = await readSize(vector);
         result.tags = [
             answers.pattern?.label,
             answers.style?.label,
@@ -93,5 +109,40 @@ const analyzePicture = async (image: string, categories: iCategory[], report?: (
 const mergeTags = (current: string | undefined, added: string[]): string =>
     [...new Set([...(current ?? '').split(',').map((tag) => tag.trim()).filter(Boolean), ...added])].join(', ');
 
-export type { iAnalysis };
-export { analyzePicture, mergeTags };
+interface iFacts {
+    category?: string;
+    color?: string;
+    material?: string;
+    tags?: string;
+}
+
+const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** "Dark grey striped T-shirt" for the name of a piece. Nothing without a type: a color alone says too little. */
+const nameOf = ({ category, color, tags }: iFacts): string | undefined => {
+    if (!category) {
+        return undefined;
+    }
+    const pattern = (tags ?? '').split(',').map((tag) => tag.trim()).find((tag) => GROUPS.pattern.labels.includes(tag) && !GROUPS.pattern.boring?.includes(tag));
+    const words = [color && colorName(color), pattern, category.toLowerCase()].filter(Boolean).join(' ');
+    return upper(words);
+};
+
+/** A sentence for the notes from what is known, to be searched and read. null if there is nothing to say yet. */
+const describePiece = ({ category, color, material, tags }: iFacts): string | null => {
+    const list = (tags ?? '').split(',').map((tag) => tag.trim()).filter(Boolean);
+    const season = list.filter((tag) => Object.values(SEASON_TAGS).includes(tag));
+    const style = list.filter((tag) => GROUPS.style.labels.includes(tag));
+    const fit = list.filter((tag) => GROUPS.fit.labels.includes(tag));
+    const pattern = list.filter((tag) => GROUPS.pattern.labels.includes(tag));
+    const core = [color && colorName(color), ...pattern, material, category?.toLowerCase()].filter(Boolean).join(' ');
+    if (!core) {
+        return null;
+    }
+    const extras = [...style, ...fit].join(', ');
+    const seasons = season.length ? `, for ${season.join(' and ')}` : '';
+    return `${upper(core)}${extras ? ` (${extras})` : ''}${seasons}.`;
+};
+
+export type { iAnalysis, iFacts };
+export { analyzePicture, describePiece, mergeTags, nameOf };

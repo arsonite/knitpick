@@ -60,4 +60,17 @@ const cosine = (a: ArrayLike<number>, b: ArrayLike<number>): number => {
     return sum;
 };
 
-export { cosine, decode, encode, normalize };
+/** The vector of `count` pictures with one more picture added: their average stays the picture of the piece */
+const blend = (average: string | undefined, added: string | undefined, count: number): string | undefined => {
+    const next = decode(added);
+    const base = decode(average);
+    if (!next) {
+        return average;
+    }
+    if (!base) {
+        return added;
+    }
+    return encode(Float32Array.from(base, (value, index) => (value * count + (next[index] ?? 0)) / (count + 1)));
+};
+
+export { blend, cosine, decode, encode, normalize };

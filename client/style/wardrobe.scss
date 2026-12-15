@@ -108,6 +108,59 @@
     color: var(--danger);
 }
 
+.strip {
+    display: flex;
+    gap: 8px;
+
+    margin: 0 -2px;
+    overflow-x: auto;
+    padding: 2px;
+
+    &__photo {
+        position: relative;
+        flex: none;
+
+        height: 64px;
+        width: 64px;
+    }
+
+    &__remove {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 22px;
+        width: 22px;
+        padding: 0;
+
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-strong);
+        border-radius: 50%;
+        color: var(--text-primary);
+        cursor: pointer;
+    }
+}
+
+.laundry {
+    &__lead {
+        margin: 0 0 14px;
+    }
+
+    &__program {
+        margin: 0;
+    }
+
+    &__tips {
+        margin: 0;
+        padding-left: 18px;
+
+        font-size: 13px;
+    }
+}
+
 .links {
     display: flex;
     flex-direction: column;

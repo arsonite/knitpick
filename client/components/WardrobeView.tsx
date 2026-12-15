@@ -26,7 +26,7 @@ import { ClothingEditor } from '@/components/ClothingEditor';
 import { Icon } from '@/components/Icon';
 import { Thumb } from '@/components/Thumb';
 import { Button } from '@/ui/Button';
-import { Select } from '@/ui/Field';
+import { Select, Segmented } from '@/ui/Field';
 import { useConfirm } from '@/ui/Sheet';
 
 // Hooks
@@ -62,14 +62,15 @@ export const WardrobeView = ({ data, settings }: iWardrobeViewProps) => {
     const [query, setQuery] = useParam('q');
     const [type, setType] = useParam('type');
     const [state, setState] = useParam('state');
-    const [showArchived, setShowArchived] = useFlag('archived');
+    const [inVault, setInVault] = useFlag('vault');
     const [editing, setEditing] = useState<iClothing | 'new' | null>(null);
     const [selecting, setSelecting] = useState(false);
     const [selected, setSelected] = useState<string[]>([]);
 
     const visible = useMemo(() => data.clothes.rows.filter((clothing) => matches(clothing, query, type, state)), [data.clothes.rows, query, state, type]);
     const active = visible.filter((clothing) => !clothing.archived);
-    const archived = visible.filter((clothing) => clothing.archived);
+    const vaulted = visible.filter((clothing) => clothing.archived);
+    const shown = inVault ? vaulted : active;
     const chosen = data.clothes.rows.filter((clothing) => selected.includes(clothing.id));
 
     const stopSelecting = () => {
@@ -84,7 +85,7 @@ export const WardrobeView = ({ data, settings }: iWardrobeViewProps) => {
     const removeMany = async () => {
         const ok = await confirm({
             title: `Delete ${chosen.length} piece${chosen.length === 1 ? '' : 's'}`,
-            message: 'They are taken out of the outfits and of the log. Archive them to keep the history.',
+            message: 'They are taken out of the outfits and of the log. Put them in the vault instead to keep the history.',
             confirmText: 'Delete',
             variant: 'danger',
         });
@@ -94,11 +95,19 @@ export const WardrobeView = ({ data, settings }: iWardrobeViewProps) => {
         }
     };
 
+    const bulk = (action: () => void, message: string) => {
+        action();
+        data.success(message);
+        stopSelecting();
+    };
+
+    const count = (list: unknown[]) => `${list.length} piece${list.length === 1 ? '' : 's'}`;
+
     const card = (clothing: iClothing) => {
         const wears = data.usage.counts.get(clothing.id) ?? 0;
         const care = clothing.worn_state ? data.stateById.get(clothing.worn_state) : undefined;
         return (
-            <button key={clothing.id} className={`card card--piece ${clothing.archived ? 'card--archived' : ''} ${selected.includes(clothing.id) ? 'card--selected' : ''}`} onClick={() => open(clothing)}>
+            <button key={clothing.id} className={`card card--piece ${selected.includes(clothing.id) ? 'card--selected' : ''}`} onClick={() => open(clothing)}>
                 {selecting && <span className={`card__check ${selected.includes(clothing.id) ? 'card__check--on' : ''}`}>{selected.includes(clothing.id) && <Icon name='check' size={14} />}</span>}
                 <Thumb image={clothing.thumbnail} name={clothing.name} size='fill' />
                 <strong className='card__name'>{clothing.name}</strong>
@@ -138,25 +147,48 @@ export const WardrobeView = ({ data, settings }: iWardrobeViewProps) => {
                 />
             </div>
 
+            {data.clothes.rows.length > 0 && (
+                <Segmented
+                    label='Show'
+                    value={inVault ? 'vault' : 'wardrobe'}
+                    options={[
+                        { label: `Wardrobe · ${active.length}`, value: 'wardrobe' },
+                        { label: `Vault · ${vaulted.length}`, value: 'vault' },
+                    ]}
+                    onChange={(value) => {
+                        setInVault(value === 'vault');
+                        stopSelecting();
+                    }}
+                />
+            )}
+
             {selecting && (
                 <div className='bulkbar'>
                     <strong>{selected.length} selected</strong>
-                    <Button size='small' onClick={() => setSelected(visible.map((clothing) => clothing.id))}>
+                    <Button size='small' onClick={() => setSelected(shown.map((clothing) => clothing.id))}>
                         All shown
                     </Button>
                     <Button size='small' disabled={!selected.length} onClick={() => setSelected([])}>
                         None
                     </Button>
                     <span className='grow' />
-                    <Button size='small' disabled={!selected.length} onClick={() => { data.wash(selected); data.success('Washed'); stopSelecting(); }}>
-                        Washed
-                    </Button>
-                    <Button size='small' disabled={!chosen.some((clothing) => !clothing.archived)} onClick={() => { data.archiveClothing(selected, true); stopSelecting(); }}>
-                        Archive
-                    </Button>
-                    <Button size='small' disabled={!chosen.some((clothing) => clothing.archived)} onClick={() => { data.archiveClothing(selected, false); stopSelecting(); }}>
-                        Unarchive
-                    </Button>
+                    {inVault ? (
+                        <Button size='small' disabled={!selected.length} onClick={() => bulk(() => data.archiveClothing(selected, false), `${count(selected)} taken out of the vault`)}>
+                            Take out
+                        </Button>
+                    ) : (
+                        <>
+                            <Button size='small' disabled={!selected.length} onClick={() => bulk(() => data.wash(selected), `${count(selected)} washed`)}>
+                                Washed
+                            </Button>
+                            <Button size='small' disabled={!selected.length} onClick={() => bulk(() => data.launder(selected), `${count(selected)} in the laundry`)}>
+                                Laundry
+                            </Button>
+                            <Button size='small' disabled={!selected.length} onClick={() => bulk(() => data.archiveClothing(selected, true), `${count(selected)} in the vault`)}>
+                                Vault
+                            </Button>
+                        </>
+                    )}
                     <Button size='small' theme='danger' disabled={!selected.length} onClick={() => void removeMany()}>
                         Delete
                     </Button>
@@ -176,16 +208,8 @@ export const WardrobeView = ({ data, settings }: iWardrobeViewProps) => {
                 </div>
             ) : (
                 <>
-                    {!active.length && <div className='empty'>Nothing matches.</div>}
-                    <div className='cards cards--pieces'>{active.map(card)}</div>
-                    {archived.length > 0 && (
-                        <>
-                            <button className='list__toggle' onClick={() => setShowArchived(!showArchived)}>
-                                {showArchived ? 'Hide' : 'Show'} {archived.length} archived
-                            </button>
-                            {showArchived && <div className='cards cards--pieces'>{archived.map(card)}</div>}
-                        </>
-                    )}
+                    {!shown.length && <div className='empty'>{inVault && !vaulted.length ? 'The vault is empty. Pieces you put away for a season are kept here, with their history.' : 'Nothing matches.'}</div>}
+                    <div className='cards cards--pieces'>{shown.map(card)}</div>
                 </>
             )}
 

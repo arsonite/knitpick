@@ -27,6 +27,7 @@ import { CameraSheet } from '@/components/CameraSheet';
 import { ClothingEditor } from '@/components/ClothingEditor';
 import { Dock } from '@/components/Dock';
 import type { tCameraMode, tTarget, tView } from '@/components/Dock';
+import { LaundryView } from '@/components/LaundryView';
 import { OutfitsView } from '@/components/OutfitsView';
 import { ScanView } from '@/components/ScanView';
 import { SettingsView } from '@/components/SettingsView';
@@ -48,11 +49,11 @@ import { localStore } from '@/sync';
 // Types
 import type { iClothing } from '@/types';
 
-const VIEWS: tView[] = ['today', 'wardrobe', 'outfits', 'log', 'stats', 'scan'];
+const VIEWS: tView[] = ['today', 'wardrobe', 'outfits', 'log', 'stats', 'scan', 'laundry'];
 
 const viewOf = (name: string | undefined): tView => VIEWS.find((view) => view === name) ?? 'today';
 
-const modeOf = (name: string | null): tCameraMode => (name === 'log' || name === 'scan' ? name : 'piece');
+const modeOf = (name: string | null): tCameraMode => (name === 'log' || name === 'scan' || name === 'pieces' ? name : 'clothing');
 
 const Knitpick = ({ stored }: { stored: tStored }) => {
     const toast = useTeaToast('top-center');
@@ -79,8 +80,8 @@ const Knitpick = ({ stored }: { stored: tStored }) => {
         }
     };
     const mode = modeOf(route.params.get('mode'));
-    const openCamera = (next: tCameraMode = 'piece') => route.go(['camera'], { from: settingsOpen ? 'today' : route.path.join('/'), mode: next === 'piece' ? undefined : next });
-    const changeMode = (next: tCameraMode) => route.go(['camera'], { from: from ?? undefined, mode: next === 'piece' ? undefined : next });
+    const openCamera = (next: tCameraMode = 'clothing') => route.go(['camera'], { from: settingsOpen ? 'today' : route.path.join('/'), mode: next === 'clothing' ? undefined : next });
+    const changeMode = (next: tCameraMode) => route.go(['camera'], { from: from ?? undefined, mode: next === 'clothing' ? undefined : next });
     // A picture of the scan mode of the camera, taken over by the scan page
     const [incoming, setIncoming] = useState<Blob | null>(null);
     const chooseCamera = useCallback(
@@ -116,6 +117,7 @@ const Knitpick = ({ stored }: { stored: tStored }) => {
                         {view === 'outfits' && <OutfitsView data={data} settings={settings} />}
                         {view === 'log' && <WearView data={data} settings={settings} />}
                         {view === 'stats' && <StatsView data={data} />}
+                        {view === 'laundry' && <LaundryView data={data} />}
                         {view === 'scan' && <ScanView data={data} settings={settings} incoming={incoming} onChange={change} onTaken={() => setIncoming(null)} />}
                     </>
                 )}

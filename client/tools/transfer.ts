@@ -29,11 +29,13 @@ type tExportKind = 'clothes' | 'log' | 'outfits';
 const BACKUP_TYPE = 'knitpick-backup';
 const EXPORT_TYPE = 'knitpick-export';
 const NAMES = COLLECTIONS.map(({ name }) => name);
+// Files from before a table existed do not have it
+const OPTIONAL = ['clothingPhotos'];
 
 // A kind of export carries the rows its rows point to
 const KINDS: Record<tExportKind, string[]> = {
-    clothes: ['categories', 'wornStates', 'clothes'],
-    log: ['categories', 'wornStates', 'clothes', 'outfits', 'outfitSlots', 'logs', 'wearItems'],
+    clothes: ['categories', 'wornStates', 'clothes', 'clothingPhotos'],
+    log: ['categories', 'wornStates', 'clothes', 'clothingPhotos', 'outfits', 'outfitSlots', 'logs', 'wearItems'],
     outfits: ['categories', 'wornStates', 'clothes', 'outfits', 'outfitSlots'],
 };
 
@@ -75,7 +77,7 @@ const parseTables = (json: string, types: string[], complete = false): tTables |
         if (!types.includes(data?.type) || typeof data.tables !== 'object' || data.tables === null) {
             return null;
         }
-        if (complete && NAMES.some((name) => !Array.isArray(data.tables[name]))) {
+        if (complete && NAMES.some((name) => !OPTIONAL.includes(name) && !Array.isArray(data.tables[name]))) {
             return null;
         }
         return withValidReferences(

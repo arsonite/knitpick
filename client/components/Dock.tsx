@@ -9,7 +9,7 @@ import { Icon } from '@/components/Icon';
 import type { tIconName } from '@/components/Icon';
 import { SyncStatus } from '@/ui/SyncStatus';
 
-type tView = 'log' | 'outfits' | 'scan' | 'stats' | 'today' | 'wardrobe';
+type tView = 'laundry' | 'log' | 'outfits' | 'scan' | 'stats' | 'today' | 'wardrobe';
 type tTarget = tView | 'settings';
 
 interface iItem {
@@ -18,7 +18,7 @@ interface iItem {
     label: string;
 }
 
-type tCameraMode = 'log' | 'piece' | 'scan';
+type tCameraMode = 'clothing' | 'log' | 'pieces' | 'scan';
 
 interface iDockProps {
     /** The page that is open */
@@ -30,7 +30,8 @@ interface iDockProps {
 
 /** What the camera takes a picture for, chosen by holding its button */
 const MODES: { description: string; icon: tIconName; id: tCameraMode; label: string }[] = [
-    { description: 'Save it as a new piece', icon: 'plus', id: 'piece', label: 'New wardrobe entry' },
+    { description: 'One piece, as many pictures of it as you like', icon: 'plus', id: 'clothing', label: 'New clothing' },
+    { description: 'Every picture is a new piece', icon: 'layers', id: 'pieces', label: 'Pieces' },
     { description: 'Photo of what you wear today', icon: 'sun', id: 'log', label: 'Outfit of the day' },
     { description: 'See what you own that fits', icon: 'scan', id: 'scan', label: 'Scan a piece in a shop' },
 ];
@@ -49,6 +50,7 @@ const MORE: iItem[] = [
     { icon: 'calendar', id: 'log', label: 'Log' },
     { icon: 'stats', id: 'stats', label: 'Stats' },
     { icon: 'scan', id: 'scan', label: 'Scan' },
+    { icon: 'wash', id: 'laundry', label: 'Laundry' },
     { icon: 'settings', id: 'settings', label: 'Settings' },
 ];
 

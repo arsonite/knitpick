@@ -22,7 +22,7 @@ from teatype.modulo.hsdb import hsdb
 
 # Local imports
 from server.credentials import credential_store, install
-from server.models import Category, Clothing, Outfit, OutfitSlot, WearItem, WearLog, WornState
+from server.models import Category, Clothing, ClothingPhoto, Outfit, OutfitSlot, WearItem, WearLog, WornState
 
 # Settings of .env next to this file (a value in it wins over the process environment)
 env.load(path.join(path.caller_parent(), '.env'))
@@ -31,6 +31,7 @@ DB_NAME = 'knitpick'
 MODELS = [
     Category,
     Clothing,
+    ClothingPhoto,
     Outfit,
     OutfitSlot,
     WearItem,

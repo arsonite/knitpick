@@ -19,16 +19,16 @@
 import { createLocalStore, defineCollection } from '@teatype/sync';
 
 // API
-import { CategoryAPI, ClothingAPI, OutfitAPI, OutfitSlotAPI, WearItemAPI, WearLogAPI, WornStateAPI } from '@/api';
+import { CategoryAPI, ClothingAPI, ClothingPhotoAPI, OutfitAPI, OutfitSlotAPI, WearItemAPI, WearLogAPI, WornStateAPI } from '@/api';
 
 // Types
-import type { iCategory, iClothing, iOutfit, iOutfitSlot, iWearItem, iWearLog, iWornState } from '@/types';
+import type { iCategory, iClothing, iClothingPhoto, iOutfit, iOutfitSlot, iWearItem, iWearLog, iWornState } from '@/types';
 
 // What is on the device: one entry per table and the sync meta, all written together (see usePersist of @teatype/sync)
 const localStore = createLocalStore('knitpick');
 
 /** Bump when the rows change: an older meta would make unchanged-looking rows count as deleted on the server */
-const META_VERSION = 1;
+const META_VERSION = 2;
 
 // A row points to rows of the collections before it, so this is also the order of saving
 const categoryCollection = defineCollection<iCategory>(CategoryAPI, 'categories', { group: '', name: '', position: 0, slot: '', warmth: 0 });
@@ -39,18 +39,29 @@ const clothingCollection = defineCollection<iClothing>(
     { archived: false, brand: '', color: '', embedding: '', image: '', material: '', name: '', notes: '', price: 0, size: '', tags: '', thumbnail: '' },
     { category: 'categories', worn_state: 'wornStates' },
 );
+const clothingPhotoCollection = defineCollection<iClothingPhoto>(ClothingPhotoAPI, 'clothingPhotos', { embedding: '', image: '', thumbnail: '' }, { clothing: 'clothes' });
 const outfitCollection = defineCollection<iOutfit>(OutfitAPI, 'outfits', { archived: false, embedding: '', image: '', name: '', notes: '', thumbnail: '' });
 const outfitSlotCollection = defineCollection<iOutfitSlot>(OutfitSlotAPI, 'outfitSlots', { position: 0, slot: 'base' }, { clothing: 'clothes', outfit: 'outfits' });
 const wearLogCollection = defineCollection<iWearLog>(WearLogAPI, 'logs', { date: '', notes: '', photo: '', weather: '' }, { outfit: 'outfits' });
 const wearItemCollection = defineCollection<iWearItem>(WearItemAPI, 'wearItems', {}, { clothing: 'clothes', log: 'logs' });
 
-const COLLECTIONS = [categoryCollection, wornStateCollection, clothingCollection, outfitCollection, outfitSlotCollection, wearLogCollection, wearItemCollection];
+const COLLECTIONS = [
+    categoryCollection,
+    wornStateCollection,
+    clothingCollection,
+    clothingPhotoCollection,
+    outfitCollection,
+    outfitSlotCollection,
+    wearLogCollection,
+    wearItemCollection,
+];
 
 export {
     COLLECTIONS,
     META_VERSION,
     categoryCollection,
     clothingCollection,
+    clothingPhotoCollection,
     localStore,
     outfitCollection,
     outfitSlotCollection,

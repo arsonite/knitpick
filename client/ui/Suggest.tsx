@@ -1,0 +1,84 @@
+// A text field that offers what fits while typing. The offers are chips below the field (not a floating list, which a sheet would clip).
+
+// React imports
+import { useMemo, useState } from 'react';
+
+// Components
+import { Input } from '@/ui/Field';
+
+const SHOWN = 8;
+
+interface iSuggestProps {
+    label?: string;
+    /** Several values separated by commas, the offer replaces the one being typed */
+    multi?: boolean;
+    onValue: (value: string) => void;
+    options: string[];
+    placeholder?: string;
+    value: string;
+}
+
+const norm = (text: string) => text.trim().toLowerCase();
+
+export const Suggest = ({ label, multi, onValue, options, placeholder, value }: iSuggestProps) => {
+    const [open, setOpen] = useState(false);
+
+    const parts = multi ? value.split(',') : [value];
+    const typing = norm(parts[parts.length - 1]);
+    const taken = useMemo(() => new Set(parts.slice(0, -1).map(norm)), [parts.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    const offers = useMemo(() => {
+        const seen = new Set<string>();
+        const fresh = options.filter((option) => {
+            const key = norm(option);
+            if (!key || seen.has(key) || taken.has(key)) {
+                return false;
+            }
+            seen.add(key);
+            return true;
+        });
+        const starts = fresh.filter((option) => norm(option).startsWith(typing));
+        const inside = typing ? fresh.filter((option) => !norm(option).startsWith(typing) && norm(option).includes(typing)) : [];
+        return [...starts, ...inside].filter((option) => norm(option) !== typing).slice(0, SHOWN);
+    }, [options, taken, typing]);
+
+    const pick = (option: string) => {
+        onValue(multi ? [...parts.slice(0, -1).map((part) => part.trim()), option].join(', ') : option);
+        setOpen(false);
+    };
+
+    return (
+        <div className='suggest'>
+            <Input
+                label={label}
+                placeholder={placeholder}
+                autoComplete='off'
+                autoCapitalize='sentences'
+                value={value}
+                onChange={(event) => {
+                    onValue(event.target.value);
+                    setOpen(true);
+                }}
+                onFocus={() => setOpen(true)}
+                onBlur={() => setOpen(false)}
+            />
+            {open && offers.length > 0 && (
+                <div className='suggest__chips' role='listbox'>
+                    {offers.map((option) => (
+                        <button
+                            key={option}
+                            type='button'
+                            role='option'
+                            aria-selected='false'
+                            className='chip'
+                            onPointerDown={(event) => event.preventDefault()}
+                            onClick={() => pick(option)}
+                        >
+                            {option}
+                        </button>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+};

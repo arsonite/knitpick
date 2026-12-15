@@ -22,7 +22,7 @@ import { fileUrl as urlOf, shrink } from '@teatype/toolkit/image';
 import { ROOT } from '@/api';
 
 // Types
-import type { iClothing, iOutfit, iRow, iWearLog } from '@/types';
+import type { iClothing, iClothingPhoto, iOutfit, iRow, iWearLog } from '@/types';
 
 type tTables = Record<string, iRow[]>;
 
@@ -77,7 +77,10 @@ const embedImages = async (tables: tTables): Promise<tTables> => {
         (tables.outfits as iOutfit[]).map(async (outfit) => ({ ...outfit, image: await embed(outfit.image), thumbnail: await embed(outfit.thumbnail) })),
     );
     const logs = await Promise.all((tables.logs as iWearLog[]).map(async (log) => ({ ...log, photo: await embed(log.photo) })));
-    return { ...tables, clothes, logs, outfits };
+    const photos = await Promise.all(
+        ((tables.clothingPhotos ?? []) as iClothingPhoto[]).map(async (photo) => ({ ...photo, image: await embed(photo.image), thumbnail: await embed(photo.thumbnail) })),
+    );
+    return { ...tables, clothes, clothingPhotos: photos, logs, outfits };
 };
 
 export type { iPictures, tTables };

@@ -16,7 +16,7 @@
  */
 
 // React imports
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 // TeaType
 import { scopedName } from '@teatype/sync';
@@ -28,16 +28,20 @@ import { Thumb } from '@/components/Thumb';
 import { Button } from '@/ui/Button';
 import { Input, Select, Textarea } from '@/ui/Field';
 import { Sheet, useConfirm } from '@/ui/Sheet';
+import { Suggest } from '@/ui/Suggest';
+import { TypePicker } from '@/components/TypePicker';
 
 // Hooks
 import type { tKnitpick } from '@/hooks/useKnitpick';
 import type { iSettings } from '@/hooks/useSettings';
 
 // Utility
-import { analyzePicture, mergeTags } from '@/tools/analyze';
+import { analyzePicture, describePiece, mergeTags, nameOf } from '@/tools/analyze';
+import type { iAnalysis } from '@/tools/analyze';
 import { colorName, dominantColor } from '@/tools/color';
 import { makePictures } from '@/tools/files';
 import { sizeOptions } from '@/tools/sizes';
+import { brandOptions, materialOptions } from '@/tools/suggestions';
 
 // Types
 import type { iClothing } from '@/types';
@@ -84,7 +88,12 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
     const [status, setStatus] = useState('');
     const [busy, setBusy] = useState(false);
     const [shooting, setShooting] = useState(false);
+    const [enriching, setEnriching] = useState(false);
     const away = Boolean(draft.archived);
+    const extra = data.clothingPhotos.rows.filter((photo) => photo.clothing === draft.id);
+
+    const moreBrands = useMemo(() => brandOptions(data.clothes.rows.map((row) => row.brand)), [data.clothes.rows]);
+    const moreMaterials = useMemo(() => materialOptions(data.clothes.rows.map((row) => row.material)), [data.clothes.rows]);
 
     const types = data.categoryList;
     const recent = recentTypes()
@@ -102,19 +111,25 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
             const { image, thumbnail } = await makePictures(picture);
             setDraft((current) => ({ ...current, embedding: '', image, thumbnail }));
             setStatus(settings.analyze ? 'Looking at it …' : '');
-            const found = settings.analyze
+            const found: iAnalysis = settings.analyze
                 ? await analyzePicture(image, types, (percent) => setStatus(`Loading the model for the first time: ${percent}%`))
-                : { color: (await dominantColor(image).catch(() => '')) || undefined, embedding: undefined, error: undefined, category: undefined, material: undefined, tags: [] as string[] };
+                : { color: (await dominantColor(image).catch(() => '')) || undefined, found: [], tags: [] };
             // What was typed while the picture was looked at stays
-            setDraft((current) => ({
-                ...current,
-                category: current.category || found.category?.id || '',
-                color: found.color ?? current.color,
-                embedding: found.embedding ?? '',
-                material: current.material || found.material || '',
-                name: current.name || found.category?.name || '',
-                tags: mergeTags(current.tags, found.tags),
-            }));
+            setDraft((current) => {
+                const category = current.category || found.category?.id || '';
+                const facts = { category: data.categoryById.get(category)?.name, color: found.color ?? current.color, material: current.material || found.material || '', tags: mergeTags(current.tags, found.tags) };
+                return {
+                    ...current,
+                    category,
+                    color: facts.color,
+                    embedding: found.embedding ?? '',
+                    material: facts.material,
+                    name: current.name || nameOf(facts) || '',
+                    notes: current.notes || describePiece(facts) || '',
+                    size: current.size || found.size || undefined,
+                    tags: facts.tags,
+                };
+            });
             setStatus(found.error ? `The look could not be analyzed (${found.error}). Color and picture are saved.` : '');
         } catch (error) {
             data.onError(error);
@@ -139,7 +154,7 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
         const wears = data.usage.counts.get(draft.id) ?? 0;
         const ok = await confirm({
             title: 'Delete piece',
-            message: `Delete ${draft.name}? ${wears ? `It is taken out of ${wears} logged day${wears === 1 ? '' : 's'} and of the outfits it is in. Archiving keeps them.` : 'It is taken out of the outfits it is in.'}`,
+            message: `Delete ${draft.name}? ${wears ? `It is taken out of ${wears} logged day${wears === 1 ? '' : 's'} and of the outfits it is in. Putting it in the vault keeps them.` : 'It is taken out of the outfits it is in.'}`,
             confirmText: 'Delete',
             variant: 'danger',
         });
@@ -149,9 +164,24 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
         }
     };
 
-    const archive = () => {
+    const vault = () => {
         data.archiveClothing([draft.id], !away);
         onClose();
+    };
+
+    /** The piece is saved as it is so the camera adds to what is shown here, then the editor takes over what the camera found */
+    const more = () => {
+        const { id, ...row } = { ...draft, name: draft.name.trim() };
+        data.clothes.patch(id, row);
+        setEnriching(true);
+    };
+
+    const enriched = () => {
+        const row = data.clothes.current().find((clothing) => clothing.id === draft.id);
+        if (row) {
+            setDraft((current) => ({ ...current, ...row }));
+        }
+        setEnriching(false);
     };
 
     return (
@@ -166,7 +196,7 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
                             Delete
                         </Button>
                     )}
-                    {draft.id && <Button onClick={archive}>{away ? 'Unarchive' : 'Archive'}</Button>}
+                    {draft.id && <Button onClick={vault}>{away ? 'Take out' : 'Vault'}</Button>}
                     <span className='grow' />
                     <Button theme='filled' disabled={!draft.name.trim() || away || busy} onClick={save}>
                         Save
@@ -175,7 +205,7 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
             }
         >
             <fieldset className='form editor__body' disabled={away}>
-                {away && <p className='editor__archived'>Archived: kept for what was logged with it, and not suggested. Unarchive it to change it.</p>}
+                {away && <p className='editor__archived'>In the vault: put away, kept for what was logged with it, and not suggested. Take it out to change it.</p>}
                 <div className='form__picture'>
                     <Thumb image={draft.thumbnail} name={draft.name} size='large' />
                     <div className='form__picture-actions'>
@@ -190,6 +220,11 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
                                 Remove
                             </Button>
                         )}
+                        {draft.id && draft.image && (
+                            <Button size='small' disabled={busy || !draft.name.trim()} icon={<Icon name='plus' />} onClick={more}>
+                                More pictures
+                            </Button>
+                        )}
                     </div>
                     <input
                         ref={file}
@@ -202,24 +237,28 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
                         }}
                     />
                 </div>
-                {status && <p className='muted form__hint'>{status}</p>}
-
-                <Input label='Name' value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
-                {!draft.category && !draft.id && recent.length > 0 && (
-                    <div className='chips'>
-                        {recent.map((category) => (
-                            <button key={category.id} type='button' className='chip' onClick={() => setDraft({ ...draft, category: category.id })}>
-                                {category.name}
-                            </button>
+                {extra.length > 0 && (
+                    <div className='strip' aria-label='More pictures of this piece'>
+                        {extra.map((photo) => (
+                            <span key={photo.id} className='strip__photo'>
+                                <Thumb image={photo.thumbnail} name={draft.name} size='fill' />
+                                <button type='button' className='strip__remove' aria-label='Remove this picture' onClick={() => data.clothingPhotos.remove([photo.id])}>
+                                    <Icon name='close' size={12} />
+                                </button>
+                            </span>
                         ))}
                     </div>
                 )}
+                {status && <p className='muted form__hint'>{status}</p>}
+
+                <Input label='Name' value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
                 <div className='form form--row'>
-                    <Select
-                        label='Type'
+                    <TypePicker
+                        categories={types}
+                        recent={recent}
                         value={draft.category ?? ''}
-                        options={[{ label: 'No type', value: '' }, ...types.map((category) => ({ label: category.name, value: category.id }))]}
-                        onChange={(event) => setDraft({ ...draft, category: event.target.value })}
+                        onAdd={(category) => data.categories.add({ ...category, position: types.length }).id}
+                        onChange={(id) => setDraft({ ...draft, category: id })}
                     />
                     <Select
                         label='State'
@@ -235,7 +274,7 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
                         options={[{ label: 'No size', value: '' }, ...sizeOptions(settings.extraSizes, draft.size).map((size) => ({ label: size, value: size }))]}
                         onChange={(event) => setDraft({ ...draft, size: event.target.value || undefined })}
                     />
-                    <Input label='Material' value={draft.material ?? ''} onChange={(event) => setDraft({ ...draft, material: event.target.value })} />
+                    <Suggest multi label='Material' options={moreMaterials} value={draft.material ?? ''} onValue={(material) => setDraft({ ...draft, material })} />
                 </div>
                 <div className='form__group'>
                     <span className='form__label'>Color{draft.color ? ` · ${colorName(draft.color)}` : ''}</span>
@@ -249,7 +288,7 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
                     </div>
                 </div>
                 <div className='form form--row'>
-                    <Input label='Brand' value={draft.brand ?? ''} onChange={(event) => setDraft({ ...draft, brand: event.target.value })} />
+                    <Suggest label='Brand' options={moreBrands} value={draft.brand ?? ''} onValue={(brand) => setDraft({ ...draft, brand })} />
                     <Input
                         label='Price'
                         type='number'
@@ -271,6 +310,7 @@ export const ClothingEditor = ({ clothing, data, onClose, settings }: iClothingE
                     onShot={(picture) => void pickImage(picture)}
                 />
             )}
+            {enriching && <CameraSheet data={data} settings={settings} enrich={draft as iClothing} onClose={enriched} />}
         </Sheet>
     );
 };

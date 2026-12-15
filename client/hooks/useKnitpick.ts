@@ -29,6 +29,7 @@ import {
     META_VERSION,
     categoryCollection,
     clothingCollection,
+    clothingPhotoCollection,
     localStore,
     outfitCollection,
     outfitSlotCollection,
@@ -42,7 +43,7 @@ import { planImport } from '@/tools/transfer';
 import type { tTables } from '@/tools/files';
 
 // Types
-import type { iCategory, iClothing, iOutfit, iOutfitSlot, iRow, iWearItem, iWearLog, iWornState, tSlot } from '@/types';
+import type { iCategory, iClothing, iClothingPhoto, iOutfit, iOutfitSlot, iRow, iWearItem, iWearLog, iWornState, tSlot } from '@/types';
 
 /** What the device had saved: one list per table and the sync meta, nothing on a first start */
 type tStored = Record<string, unknown>;
@@ -88,12 +89,13 @@ const useKnitpick = ({ error: toastError, info, success }: iUseTeaToastReturn, s
     const categories = useTable<iCategory>(listOf(stored, 'categories'));
     const wornStates = useTable<iWornState>(listOf(stored, 'wornStates'));
     const clothes = useTable<iClothing>(listOf(stored, 'clothes'));
+    const clothingPhotos = useTable<iClothingPhoto>(listOf(stored, 'clothingPhotos'));
     const outfits = useTable<iOutfit>(listOf(stored, 'outfits'));
     const outfitSlots = useTable<iOutfitSlot>(listOf(stored, 'outfitSlots'));
     const logs = useTable<iWearLog>(listOf(stored, 'logs'));
     const wearItems = useTable<iWearItem>(listOf(stored, 'wearItems'));
     // Each table under the name of its collection, the sync and the local store only deal with them as a whole
-    const tables = { categories, clothes, logs, outfitSlots, outfits, wearItems, wornStates };
+    const tables = { categories, clothes, clothingPhotos, logs, outfitSlots, outfits, wearItems, wornStates };
     const views = Object.entries(tables) as unknown as [string, Pick<iTable<iRow>, 'current' | 'merge' | 'replace' | 'rows'>][];
 
     // Without a sync meta nothing was ever synced from here, the first sync decides what the tables hold
@@ -118,6 +120,7 @@ const useKnitpick = ({ error: toastError, info, success }: iUseTeaToastReturn, s
             { collection: categoryCollection, items: categories.rows },
             { collection: wornStateCollection, items: wornStates.rows },
             { collection: clothingCollection, items: clothes.rows },
+            { collection: clothingPhotoCollection, items: clothingPhotos.rows },
             { collection: outfitCollection, items: outfits.rows },
             { collection: outfitSlotCollection, items: outfitSlots.rows },
             { collection: wearLogCollection, items: logs.rows },
@@ -211,6 +214,7 @@ const useKnitpick = ({ error: toastError, info, success }: iUseTeaToastReturn, s
             const affected = new Set(wearItems.current().filter((item) => gone.has(item.clothing)).map((item) => item.log));
             wearItems.remove(wearItems.current().filter((item) => gone.has(item.clothing)).map((item) => item.id));
             outfitSlots.remove(outfitSlots.current().filter((slot) => gone.has(slot.clothing)).map((slot) => slot.id));
+            clothingPhotos.remove(clothingPhotos.current().filter((photo) => gone.has(photo.clothing)).map((photo) => photo.id));
             clothes.remove(ids);
             const empty = logs
                 .current()
@@ -218,7 +222,7 @@ const useKnitpick = ({ error: toastError, info, success }: iUseTeaToastReturn, s
                 .map((log) => log.id);
             logs.remove(empty);
         },
-        [clothes, logs, outfitSlots, wearItems],
+        [clothes, clothingPhotos, logs, outfitSlots, wearItems],
     );
 
     const archiveClothing = useCallback((ids: string[], archived: boolean) => ids.forEach((id) => clothes.patch(id, { archived })), [clothes]);
@@ -229,6 +233,18 @@ const useKnitpick = ({ error: toastError, info, success }: iUseTeaToastReturn, s
             const first = byPosition(wornStates.current())[0];
             if (first) {
                 ids.forEach((id) => clothes.patch(id, { worn_state: first.id }));
+            }
+        },
+        [clothes, wornStates],
+    );
+
+    /** To the laundry: the last care state that is not a clean one */
+    const launder = useCallback(
+        (ids: string[]) => {
+            const dirty = byPosition(wornStates.current()).filter((state) => state.clean === false);
+            const last = dirty[dirty.length - 1];
+            if (last) {
+                ids.forEach((id) => clothes.patch(id, { worn_state: last.id }));
             }
         },
         [clothes, wornStates],
@@ -331,9 +347,11 @@ const useKnitpick = ({ error: toastError, info, success }: iUseTeaToastReturn, s
         categoryList,
         clothes,
         clothingById,
+        clothingPhotos,
         editWear,
         importTables,
         info,
+        launder,
         load,
         logWear,
         logs,

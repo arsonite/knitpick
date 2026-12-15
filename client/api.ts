@@ -42,6 +42,10 @@ class ClothingAPI extends HSDBBaseAPI {
     static resource = 'Clothing';
 }
 
+class ClothingPhotoAPI extends HSDBBaseAPI {
+    static resource = 'ClothingPhoto';
+}
+
 class OutfitAPI extends HSDBBaseAPI {
     static resource = 'Outfit';
 }
@@ -62,4 +66,4 @@ class WornStateAPI extends HSDBBaseAPI {
     static resource = 'WornState';
 }
 
-export { CategoryAPI, ClothingAPI, OutfitAPI, OutfitSlotAPI, ROOT, WearItemAPI, WearLogAPI, WornStateAPI };
+export { CategoryAPI, ClothingAPI, ClothingPhotoAPI, OutfitAPI, OutfitSlotAPI, ROOT, WearItemAPI, WearLogAPI, WornStateAPI };
