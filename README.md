@@ -81,7 +81,7 @@ Everything works without any key. The one thing that calls a paid service (Googl
 -   [x] **Settings > Data > Tags, brands and materials**: tables of their own (what a piece has is added automatically); add one, rename it on every piece at once (the name of another merges them) or delete it from every piece. About 50 usual materials (fabrics, fibres, metals, stones) with "Add the usual materials", each with an icon you can change, shown in the material suggestions
 -   [x] Pictures are files: a small thumbnail for the lists, the full picture loaded only when needed
 -   [x] **Picture gallery**: tap the picture of a piece to swipe through all of its pictures full screen, **make one the main picture** (its thumbnail follows) or remove a picture
--   [x] **Crop**: a button per picture cuts the piece out of its background with **OpenCV (GrabCut) in the browser**, in a worker so the page stays usable (about 10 MB, loaded on the first crop). You see before and after, and nothing is saved until you press **Use this**. The parameters (background white, transparent or kept, rounds, border, specks, soft edge, air around the piece, working size) unfold under **Parameters** and can be **saved as the default** for all crops. It is in the gallery, the piece editor and the log photo
+-   [x] **Crop**: a **Cut out** button on the picture cuts the piece out of its background in the browser, in a worker so the page stays usable. Three **methods**: **Fast** (U²-Netp segmentation model, about 5 MB, a couple of seconds), **Precise** (RMBG-1.4, about 44 MB, cleaner edges, slower; its licence is non-commercial) and **Classic** (OpenCV GrabCut, about 10 MB, works without a model). The models are loaded on first use and cached. A piece photo with several pieces cuts out **the main piece** or **everything found**. You see before and after, and nothing is saved until you press **Use this**. The parameters (method, cut-off, background white, transparent or kept, rounds, border, specks, soft edge, air around the piece, working size) unfold under **Parameters** and can be **saved as the default** for all crops. It is in the gallery, the piece editor and the log photo
 
 ### 2. Outfits and dressing
 
@@ -103,7 +103,7 @@ Everything works without any key. The one thing that calls a paid service (Googl
 -   [x] **Type preset** in the camera: choose a type (or one of the last three) and every new piece gets it, for taking a series of bracelets in a row
 -   [x] CLIP autofills the **name** ("Dark grey striped t-shirt"), type, colour, notes and, when a size label is in the picture, the **size**
 -   [x] **Sizes** are a dropdown from XS to XXL; Settings > Wardrobe can add XXXS, XXS and 3XL to 5XL
--   [x] **CLIP in the browser** (transformers.js, wasm) suggests the type and finds **similar pieces**; the colour is read from the picture
+-   [x] **CLIP in the browser** (transformers.js, wasm) suggests the type and finds **similar pieces**. A segmentation model first finds the piece, so the **colour is read from the piece only** (a carpet or a bed no longer turns everything orange) and CLIP sees the piece on a plain white square instead of the whole room
 -   [x] **Scan**: take a picture of anything and see which pieces of yours look most like it and what goes with it
 
 ### 5. Integrations
@@ -155,7 +155,7 @@ scripts/install            # once: venv, pnpm install, homepie credential routes
 scripts/start all          # server (8768) and client (8105); also: client | server | build
 ```
 
-The first start asks the browser to download the CLIP model (about 150 MB, from Hugging Face) when "Analyze pictures" is on; it is cached afterwards. It runs with wasm, WebGPU is not used yet.
+The first start asks the browser to download the CLIP model (about 150 MB, from Hugging Face) and the small segmentation model (about 5 MB) when "Analyze pictures" is on; both are cached afterwards. They run with wasm, WebGPU is not used yet.
 
 | Variable                  | Meaning                                                                                          |
 | ------------------------- | ------------------------------------------------------------------------------------------------ |

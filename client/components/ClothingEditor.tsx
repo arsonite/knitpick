@@ -23,8 +23,7 @@ import { CameraSheet } from '@/components/CameraSheet';
 import { Cropper } from '@/components/Cropper';
 import { Gallery } from '@/components/Gallery';
 import type { iPicture } from '@/components/Gallery';
-import { Icon } from '@/components/Icon';
-import { Thumb } from '@/components/Thumb';
+import { PictureBoard } from '@/components/PictureBoard';
 import { Button } from '@/ui/Button';
 import { Input, Select, Textarea } from '@/ui/Field';
 import { Sheet, useConfirm } from '@/ui/Sheet';
@@ -255,58 +254,30 @@ export const ClothingEditor = ({ clothing, data, onChange, onClose, settings }: 
         >
             <fieldset className='form editor__body' disabled={away}>
                 {away && <p className='editor__archived'>In the vault: put away, kept for what was logged with it, and not suggested. Take it out to change it.</p>}
-                <div className='form__picture'>
-                    <button type='button' className='picture-button' aria-label='View the pictures' disabled={!draft.image} onClick={() => setViewing(0)}>
-                        <Thumb image={draft.thumbnail} name={draft.name} size='large' />
-                    </button>
-                    <div className='form__picture-actions'>
-                        <Button size='small' icon={<Icon name='camera' />} disabled={busy} onClick={() => setShooting(true)}>
-                            Camera
-                        </Button>
-                        <Button size='small' icon={<Icon name='image' />} disabled={busy} onClick={() => file.current?.click()}>
-                            Photos
-                        </Button>
-                        {draft.image && (
-                            <Button size='small' icon={<Icon name='scan' />} disabled={busy} onClick={() => setCropping({ id: '', image: draft.image ?? '' })}>
-                                Crop
-                            </Button>
-                        )}
-                        {draft.image && (
-                            <Button size='small' disabled={busy} onClick={() => setDraft({ ...draft, embedding: '', image: '', thumbnail: '' })}>
-                                Remove
-                            </Button>
-                        )}
-                        {draft.id && draft.image && (
-                            <Button size='small' disabled={busy || !draft.name.trim()} icon={<Icon name='plus' />} onClick={more}>
-                                More pictures
-                            </Button>
-                        )}
-                    </div>
-                    <input
-                        ref={file}
-                        hidden
-                        type='file'
-                        accept='image/*'
-                        onChange={(event) => {
-                            void pickImage(event.target.files?.[0]);
-                            event.target.value = '';
-                        }}
-                    />
-                </div>
-                {extra.length > 0 && (
-                    <div className='strip' aria-label='More pictures of this piece'>
-                        {extra.map((photo, index) => (
-                            <span key={photo.id} className='strip__photo'>
-                                <button type='button' className='picture-button' aria-label='View this picture' onClick={() => setViewing(index + 1)}>
-                                    <Thumb image={photo.thumbnail} name={draft.name} size='fill' />
-                                </button>
-                                <button type='button' className='strip__remove' aria-label='Remove this picture' onClick={() => data.clothingPhotos.remove([photo.id])}>
-                                    <Icon name='close' size={12} />
-                                </button>
-                            </span>
-                        ))}
-                    </div>
-                )}
+                <PictureBoard
+                    busy={busy}
+                    extra={extra.map((photo) => ({ id: photo.id, thumbnail: photo.thumbnail ?? '' }))}
+                    image={draft.image}
+                    name={draft.name}
+                    onAdd={draft.id && draft.image && draft.name.trim() ? more : undefined}
+                    onCamera={() => setShooting(true)}
+                    onCrop={() => setCropping({ id: '', image: draft.image ?? '' })}
+                    onPhotos={() => file.current?.click()}
+                    onRemove={() => setDraft({ ...draft, embedding: '', image: '', thumbnail: '' })}
+                    onRemoveExtra={(id) => data.clothingPhotos.remove([id])}
+                    onView={setViewing}
+                />
+                <input
+                    ref={file}
+                    hidden
+                    type='file'
+                    accept='image/*'
+                    onChange={(event) => {
+                        void pickImage(event.target.files?.[0]);
+                        event.target.value = '';
+                    }}
+                />
+                {draft.id && draft.image && !draft.name.trim() && <p className='muted form__hint'>Give it a name to add more pictures.</p>}
                 {status && <p className='muted form__hint'>{status}</p>}
 
                 <Input label='Name' value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />

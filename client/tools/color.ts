@@ -115,24 +115,10 @@ interface iBucket {
 }
 
 /**
- * The main color of the piece in a picture: the pixels of the middle are sorted into hue buckets and the one that holds the
- * most colorful pixels wins. A white or grey backdrop is left out, unless the piece itself is that.
+ * The main color of some pixels (RGBA): they are sorted into hue buckets and the one that holds the most colorful pixels wins.
+ * A white or grey backdrop is left out, unless the piece itself is that. Transparent pixels do not count.
  */
-const dominantColor = async (source: string): Promise<string> => {
-    const image = await load(source);
-    const size = 48;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    if (!context) {
-        return '';
-    }
-    // The middle of the picture, the piece is there and the edges are the backdrop
-    const crop = Math.min(image.naturalWidth, image.naturalHeight) * 0.6;
-    context.drawImage(image, (image.naturalWidth - crop) / 2, (image.naturalHeight - crop) / 2, crop, crop, 0, 0, size, size);
-    const { data } = context.getImageData(0, 0, size, size);
-
+const colorOfPixels = (data: ArrayLike<number>): string => {
     const buckets = new Map<string, iBucket>();
     const plain: iBucket = { b: 0, count: 0, g: 0, r: 0, weight: 0 }; // Black, white, grey
     for (let index = 0; index < data.length; index += 4) {
@@ -160,4 +146,20 @@ const dominantColor = async (source: string): Promise<string> => {
     return best?.count ? toHex(best.r / best.count, best.g / best.count, best.b / best.count) : '';
 };
 
-export { colorName, dominantColor, harmony, isNeutral, toHsl };
+/** The main color of a picture whose piece is not cut out: the middle counts, the edges are the backdrop */
+const dominantColor = async (source: string): Promise<string> => {
+    const image = await load(source);
+    const size = 48;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) {
+        return '';
+    }
+    const crop = Math.min(image.naturalWidth, image.naturalHeight) * 0.6;
+    context.drawImage(image, (image.naturalWidth - crop) / 2, (image.naturalHeight - crop) / 2, crop, crop, 0, 0, size, size);
+    return colorOfPixels(context.getImageData(0, 0, size, size).data);
+};
+
+export { colorName, colorOfPixels, dominantColor, harmony, isNeutral, toHsl };

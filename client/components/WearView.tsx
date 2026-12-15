@@ -24,6 +24,7 @@ import { useParam } from '@teatype/hooks/useRoute';
 // Components
 import { Cropper } from '@/components/Cropper';
 import { Icon } from '@/components/Icon';
+import { PictureBoard } from '@/components/PictureBoard';
 import { Thumb } from '@/components/Thumb';
 import { Button } from '@/ui/Button';
 import { Input, Select, Textarea } from '@/ui/Field';
@@ -130,23 +131,8 @@ const WearEditor = ({ data, log, onChange, onClose, settings }: iEditorProps) =>
                         ))}
                     </div>
                 </div>
-                <div className='form__picture'>
-                    <Thumb image={photo} name='Photo' size='large' />
-                    <div className='form__picture-actions'>
-                        <Button size='small' onClick={() => file.current?.click()}>
-                            {photo ? 'Change photo' : 'Add a photo'}
-                        </Button>
-                        {photo && (
-                            <Button size='small' icon={<Icon name='scan' />} onClick={() => setCropping(true)}>
-                                Crop
-                            </Button>
-                        )}
-                        {photo && (
-                            <Button size='small' onClick={() => setPhoto('')}>
-                                Remove
-                            </Button>
-                        )}
-                    </div>
+                <div className='form__group'>
+                    <PictureBoard image={photo} name='Outfit' onCrop={() => setCropping(true)} onPhotos={() => file.current?.click()} onRemove={() => setPhoto('')} />
                     <input
                         ref={file}
                         hidden

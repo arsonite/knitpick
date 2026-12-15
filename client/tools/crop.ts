@@ -1,7 +1,10 @@
-// Cuts a piece out of its background on the device with OpenCV (GrabCut), the same way the model of the look runs here and not on a server.
-// OpenCV is a big file (about 10 MB): it lives in a worker (crop.worker.ts) that is only started when a picture is cropped for the first time.
+// Cuts a piece out of its background on the device, the same way the model of the look runs here and not on a server. A model
+// finds the piece (segment.ts): a small fast one, or a bigger and slower one. Or classic: GrabCut of OpenCV. OpenCV is a big file (about 10 MB): it lives
+// in a worker (crop.worker.ts) that is only started when a picture is cropped that way for the first time.
 
 import type { iCropParams } from '@/tools/cropParams';
+import { findPiece, shapeOf } from '@/tools/segment';
+import type { iBox, tKind } from '@/tools/segment';
 
 interface iCut {
     box: { height: number; width: number; x: number; y: number };
@@ -64,27 +67,53 @@ const canvasOf = (width: number, height: number): HTMLCanvasElement => {
 const toBlob = (canvas: HTMLCanvasElement, type: string, quality?: number): Promise<Blob> =>
     new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The picture cannot be saved'))), type, quality));
 
-/** The picture with the piece cut out: the mask comes from GrabCut on a smaller copy and is scaled up to the picture */
-const cutOut = async (picture: Blob, params: iCropParams): Promise<iCropResult> => {
+interface iWork {
+    box: iBox;
+    height: number;
+    mask: ArrayLike<number>;
+    scale: number;
+    width: number;
+}
+
+/** GrabCut on a smaller copy of the picture */
+const classic = async (bitmap: ImageBitmap, params: iCropParams): Promise<iWork> => {
+    const scale = Math.min(1, params.size / Math.max(bitmap.width, bitmap.height));
+    const small = canvasOf(Math.max(8, Math.round(bitmap.width * scale)), Math.max(8, Math.round(bitmap.height * scale)));
+    small.getContext('2d')?.drawImage(bitmap, 0, 0, small.width, small.height);
+    const sample = small.getContext('2d')!.getImageData(0, 0, small.width, small.height);
+
+    const answer = await ask(
+        { feather: params.feather, height: small.height, iterations: params.iterations, margin: params.margin, pixels: sample.data, tidy: params.tidy, width: small.width },
+        [sample.data.buffer],
+    );
+    if (answer.error || !answer.mask || !answer.box) {
+        throw new Error(answer.error ?? 'The picture could not be cut out');
+    }
+    return { box: answer.box, height: small.height, mask: answer.mask, scale, width: small.width };
+};
+
+/** The model finds the piece: it is better with a cluttered background and does not need rounds or a margin */
+const smart = async (picture: Blob, params: iCropParams, kind: tKind, report?: (percent: number) => void): Promise<iWork> => {
+    const found = await findPiece(picture, kind, report);
+    const shape = shapeOf(found, params.cutoff, params.feather, params.solo);
+    if (!shape) {
+        throw new Error('Nothing that looks like a piece was found. Try a lower cut-off.');
+    }
+    const bitmap = await decode(picture);
+    const scale = found.width / bitmap.width;
+    bitmap.close();
+    return { box: shape.box, height: found.height, mask: shape.alpha, scale, width: found.width };
+};
+
+/** The picture with the piece cut out: the mask is made on a smaller copy and is scaled up to the picture */
+const cutOut = async (picture: Blob, params: iCropParams, report?: (percent: number) => void): Promise<iCropResult> => {
     const bitmap = await decode(picture);
     try {
-        const scale = Math.min(1, params.size / Math.max(bitmap.width, bitmap.height));
-        const small = canvasOf(Math.max(8, Math.round(bitmap.width * scale)), Math.max(8, Math.round(bitmap.height * scale)));
-        small.getContext('2d')?.drawImage(bitmap, 0, 0, small.width, small.height);
-        const sample = small.getContext('2d')!.getImageData(0, 0, small.width, small.height);
-
-        const answer = await ask(
-            { feather: params.feather, height: small.height, iterations: params.iterations, margin: params.margin, pixels: sample.data, tidy: params.tidy, width: small.width },
-            [sample.data.buffer],
-        );
-        if (answer.error || !answer.mask || !answer.box) {
-            throw new Error(answer.error ?? 'The picture could not be cut out');
-        }
-        const { box, mask } = answer;
+        const { box, height, mask, scale, width } = params.method === 'classic' ? await classic(bitmap, params) : await smart(picture, params, params.method, report);
 
         // The mask on a canvas, scaled up to the picture
-        const maskCanvas = canvasOf(small.width, small.height);
-        const maskPixels = new ImageData(small.width, small.height);
+        const maskCanvas = canvasOf(width, height);
+        const maskPixels = new ImageData(width, height);
         for (let index = 0; index < mask.length; index += 1) {
             maskPixels.data[index * 4 + 3] = mask[index];
         }

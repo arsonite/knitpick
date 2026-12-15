@@ -31,6 +31,7 @@ import type { iSettings } from '@/hooks/useSettings';
 // Utility
 import { classify, embedImage } from '@/tools/clip';
 import { colorName, dominantColor, harmony } from '@/tools/color';
+import { isolate } from '@/tools/isolate';
 import { getCredentials, reverseSearch } from '@/tools/credentials';
 import type { iSearchResult } from '@/tools/credentials';
 import { makePictures } from '@/tools/files';
@@ -82,9 +83,10 @@ export const ScanView = ({ data, incoming, onChange, onTaken, settings }: iScanV
         try {
             setStatus('Preparing the picture …');
             const { image } = await makePictures(picture);
-            const color = await dominantColor(image).catch(() => '');
             setStatus('Looking at it …');
-            const vector = await embedImage(image, (percent) => setStatus(`Loading the model for the first time: ${percent}%`));
+            const piece = await isolate(image, (percent) => setStatus(`Loading the models for the first time: ${percent}%`)).catch(() => null);
+            const color = piece?.color || (await dominantColor(image).catch(() => ''));
+            const vector = await embedImage(piece?.flat ?? image, (percent) => setStatus(`Loading the model for the first time: ${percent}%`));
 
             const guesses = await classify(vector, data.categoryList.map((category) => category.name.toLowerCase()), 'a photo of a {label}, a piece of clothing');
             const category = guesses[0]?.score >= 0.3 ? data.categoryList.find((item) => item.name.toLowerCase() === guesses[0].label) : undefined;

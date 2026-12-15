@@ -260,18 +260,6 @@
         margin: -4px 0 0;
         font-size: 12px;
     }
-
-    &__picture {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-    }
-
-    &__picture-actions {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-    }
 }
 
 .modal-actions {

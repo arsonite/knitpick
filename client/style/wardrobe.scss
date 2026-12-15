@@ -108,20 +108,164 @@
     color: var(--danger);
 }
 
-.strip {
+// The pictures of a piece: the main one big, the others as tiles under it
+.board {
     display: flex;
-    gap: 8px;
+    flex-direction: column;
+    gap: 10px;
 
-    margin: 0 -2px;
-    overflow-x: auto;
-    padding: 2px;
-
-    &__photo {
+    &__main,
+    &__empty {
         position: relative;
-        flex: none;
 
-        height: 64px;
-        width: 64px;
+        aspect-ratio: 1;
+        max-height: 52vh;
+        width: 100%;
+
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+    }
+
+    &__main {
+        overflow: hidden;
+    }
+
+    &__open {
+        display: block;
+        height: 100%;
+        width: 100%;
+
+        img {
+            display: block;
+            height: 100%;
+            width: 100%;
+            object-fit: contain;
+        }
+    }
+
+    &__x,
+    &__actions button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+
+        background: var(--bg-glass);
+        border: 1px solid var(--border-strong);
+        color: var(--text-primary);
+        cursor: pointer;
+        font: inherit;
+        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(14px);
+
+        &:disabled {
+            opacity: 0.5;
+        }
+    }
+
+    &__x {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+
+        height: 34px;
+        width: 34px;
+        padding: 0;
+
+        border-radius: 50%;
+    }
+
+    &__actions {
+        position: absolute;
+        right: 10px;
+        bottom: 10px;
+        left: 10px;
+
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+
+        button {
+            flex: 1;
+            height: 38px;
+            max-width: 130px;
+            padding: 0 12px;
+
+            border-radius: 19px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+    }
+
+    &__empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+
+        border-style: dashed;
+        color: var(--text-tertiary);
+    }
+
+    &__choose {
+        display: flex;
+        gap: 10px;
+        margin-top: 6px;
+
+        button {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            height: 44px;
+            padding: 0 20px;
+
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-strong);
+            border-radius: 22px;
+            color: var(--text-primary);
+            cursor: pointer;
+            font: inherit;
+            font-weight: 600;
+        }
+    }
+
+    &__tiles {
+        display: grid;
+        gap: 8px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    &__tile {
+        position: relative;
+
+        .picture-button {
+            display: block;
+            width: 100%;
+        }
+
+        .thumb {
+            border-radius: var(--radius-md);
+        }
+    }
+
+    &__add {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        aspect-ratio: 1;
+        padding: 0;
+
+        background: none;
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-md);
+        color: var(--text-secondary);
+        cursor: pointer;
+        font: inherit;
+        font-size: 11px;
     }
 
     &__remove {

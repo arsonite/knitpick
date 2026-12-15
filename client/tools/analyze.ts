@@ -22,6 +22,7 @@
 import { classify, embedImage } from '@/tools/clip';
 import type { iScore } from '@/tools/clip';
 import { colorName, dominantColor } from '@/tools/color';
+import { isolate } from '@/tools/isolate';
 import { GROUPS, SEASON_TAGS } from '@/tools/looks';
 import type { tGroupName } from '@/tools/looks';
 import { encode } from '@/tools/vector';
@@ -68,13 +69,15 @@ const readSize = async (vector: Float32Array): Promise<string | undefined> => {
 
 const analyzePicture = async (image: string, categories: iCategory[], report?: (percent: number) => void): Promise<iAnalysis> => {
     const result: iAnalysis = { found: [], tags: [] };
+    // The piece alone, so its backdrop is not mistaken for its color or its look
+    const piece = await isolate(image, report).catch(() => null);
     try {
-        result.color = (await dominantColor(image)) || undefined;
+        result.color = piece?.color || (await dominantColor(image)) || undefined;
     } catch {
         // The color is a convenience, the rest does not depend on it
     }
     try {
-        const vector = await embedImage(image, report);
+        const vector = await embedImage(piece?.flat ?? image, report);
         result.embedding = encode(vector);
 
         const types = await classify(vector, categories.map((category) => category.name.toLowerCase()), 'a photo of a {label}, a piece of clothing');
@@ -83,10 +86,15 @@ const analyzePicture = async (image: string, categories: iCategory[], report?: (
             result.found.push({ group: 'type', label: types[0].label, score: types[0].score });
         }
 
-        const names = Object.keys(GROUPS) as tGroupName[];
+        // The color of the pixels of the piece is more exact than what CLIP says, which a warm backdrop turns orange
+        const names = (Object.keys(GROUPS) as tGroupName[]).filter((group) => group !== 'color' || !piece);
         const scores = await Promise.all(names.map((group) => classify(vector, GROUPS[group].labels, GROUPS[group].template)));
-        const answers = Object.fromEntries(names.map((group, index) => [group, answerOf(scores[index], group)])) as Record<tGroupName, iScore | undefined>;
+        const answers = Object.fromEntries(names.map((group, index) => [group, answerOf(scores[index], group)])) as Partial<Record<tGroupName, iScore | undefined>>;
         names.forEach((group) => answers[group] && result.found.push({ group, label: answers[group].label, score: answers[group].score }));
+        const hue = piece && result.color ? colorName(result.color) : answers.color?.label;
+        if (piece && hue) {
+            result.found.push({ group: 'color', label: hue, score: 1 });
+        }
 
         result.material = answers.material?.label;
         result.size = await readSize(vector);
@@ -95,7 +103,7 @@ const analyzePicture = async (image: string, categories: iCategory[], report?: (
             answers.style?.label,
             answers.season && SEASON_TAGS[answers.season.label],
             answers.fit?.label,
-            answers.color?.label,
+            hue,
         ]
             .filter((tag): tag is string => Boolean(tag))
             .slice(0, MAX_TAGS);

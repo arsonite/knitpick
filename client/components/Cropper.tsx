@@ -13,7 +13,7 @@ import { Sheet } from '@/ui/Sheet';
 import { cutOut, warmUpCrop } from '@/tools/crop';
 import type { iCropResult } from '@/tools/crop';
 import { DEFAULT_CROP, LIMITS } from '@/tools/cropParams';
-import type { iCropParams, tBackground } from '@/tools/cropParams';
+import type { iCropParams, tBackground, tMethod } from '@/tools/cropParams';
 import { fileUrl } from '@/tools/files';
 
 interface iCropperProps {
@@ -29,13 +29,35 @@ interface iCropperProps {
 
 type tNumeric = keyof typeof LIMITS;
 
-const SLIDERS: { formatValue?: (value: number) => string; key: tNumeric; label: string; step?: number }[] = [
-    { key: 'iterations', label: 'GrabCut rounds' },
-    { formatValue: (value) => `${value} %`, key: 'margin', label: 'Border taken as background' },
-    { formatValue: (value) => `${value} px`, key: 'tidy', label: 'Remove specks and holes' },
-    { formatValue: (value) => `${value} px`, key: 'feather', label: 'Soft edge' },
-    { formatValue: (value) => `${value} %`, key: 'padding', label: 'Air around the piece' },
-    { formatValue: (value) => `${value} px`, key: 'size', label: 'Working size', step: 40 },
+interface iSlider {
+    formatValue?: (value: number) => string;
+    key: tNumeric;
+    label: string;
+    methods: tMethod[];
+    step?: number;
+}
+
+const MODELS: tMethod[] = ['fast', 'precise'];
+
+const SLIDERS: iSlider[] = [
+    { formatValue: (value) => `${value} %`, key: 'cutoff', label: 'Cut-off: higher cuts closer', methods: MODELS },
+    { key: 'iterations', label: 'GrabCut rounds', methods: ['classic'] },
+    { formatValue: (value) => `${value} %`, key: 'margin', label: 'Border taken as background', methods: ['classic'] },
+    { formatValue: (value) => `${value} px`, key: 'tidy', label: 'Remove specks and holes', methods: ['classic'] },
+    { formatValue: (value) => `${value} px`, key: 'feather', label: 'Soft edge', methods: ['classic', ...MODELS] },
+    { formatValue: (value) => `${value} %`, key: 'padding', label: 'Air around the piece', methods: ['classic', ...MODELS] },
+    { formatValue: (value) => `${value} px`, key: 'size', label: 'Working size', methods: ['classic'], step: 40 },
+];
+
+const METHODS: { label: string; value: tMethod }[] = [
+    { label: 'Fast', value: 'fast' },
+    { label: 'Precise', value: 'precise' },
+    { label: 'Classic', value: 'classic' },
+];
+
+const SOLO: { label: string; value: 'all' | 'solo' }[] = [
+    { label: 'Main piece only', value: 'solo' },
+    { label: 'Everything found', value: 'all' },
 ];
 
 const BACKGROUNDS: { label: string; value: tBackground }[] = [
@@ -72,8 +94,9 @@ export const Cropper = ({ onApply, onClose, onDefault, params: initial, source }
             setState('working');
             setMessage('');
             try {
-                const answer = await cutOut(await loadSource(), settings);
+                const answer = await cutOut(await loadSource(), settings, (percent) => setMessage(`Getting the model: ${percent}%`));
                 if (mine === run.current) {
+                    setMessage('');
                     setResult(answer);
                     setState('done');
                 }
@@ -89,7 +112,9 @@ export const Cropper = ({ onApply, onClose, onDefault, params: initial, source }
     );
 
     useEffect(() => {
-        void warmUpCrop();
+        if (initial.method === 'classic') {
+            void warmUpCrop();
+        }
         void cut(initial);
         // Once, the parameters are cut again by hand
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -138,7 +163,7 @@ export const Cropper = ({ onApply, onClose, onDefault, params: initial, source }
                         {busy && (
                             <span className='crop__busy'>
                                 <Icon name='sparkle' size={22} />
-                                {state === 'loading' ? 'Getting ready …' : 'Cutting out …'}
+                                {state === 'loading' ? 'Getting ready …' : message || 'Cutting out …'}
                             </span>
                         )}
                         {state === 'failed' && <span className='crop__busy'>{message}</span>}
@@ -157,8 +182,10 @@ export const Cropper = ({ onApply, onClose, onDefault, params: initial, source }
 
                 {open && (
                     <div className='crop__params'>
+                        <Segmented label='Method' value={params.method} options={METHODS} onChange={(value) => set('method', value)} />
                         <Segmented label='Background' value={params.background} options={BACKGROUNDS} onChange={(value) => set('background', value)} />
-                        {SLIDERS.map((slider) => (
+                        {params.method !== 'classic' && <Segmented label='Pieces' value={params.solo ? 'solo' : 'all'} options={SOLO} onChange={(value) => set('solo', value === 'solo')} />}
+                        {SLIDERS.filter((slider) => slider.methods.includes(params.method)).map((slider) => (
                             <Slider
                                 key={slider.key}
                                 label={slider.label}
