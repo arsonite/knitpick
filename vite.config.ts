@@ -55,7 +55,8 @@ export const getBaseViteConfig = (): UserConfig => {
                 },
             },
         },
-        // opencv.js only asks for these in node: the pre-bundle of the browser gets an empty module instead
+        // OpenCV runs in a worker; its pre-bundle gets an empty module for what opencv.js only asks for in node
+        worker: { format: 'es' },
         optimizeDeps: {
             esbuildOptions: {
                 plugins: [
