@@ -55,8 +55,8 @@ knitpick is a phone-first wardrobe app. You keep what you own, dress yourself by
 -   **Dress by touch**: drag clothing from the wardrobe onto a silhouette to build or try an outfit, and take a picture of what you wear to file it under one of your outfits
 -   **Phone first**: no sidebar, a floating **dock** at the bottom (Today, Wardrobe, camera, Outfits, More) that unfolds into Log, Stats, Scan and Settings. All components are knitpick's own and made for a thumb (44 px targets, bottom sheets, no zoom in fields); a desktop gets the same with more room
 -   **One tap to the camera**: the round button in the dock opens the live camera inside the app (no native camera app). Take pictures back to back, go through **all cameras** of the phone (wide, ultra wide, telephoto, front; the last one used is kept), and each shot is **saved at once** and analysed by CLIP while you keep shooting
--   **Hold the camera button** to choose what the pictures are for: a **new wardrobe entry**, the **outfit of the day** (logged at once, add its pieces afterwards) or a **scan in a shop**. The mode can also be switched in the camera
--   **iPhone home screen app**: the status bar is the standard one (opaque), so the app starts below it and ends at the edge of the screen. This is read when the app is added to the home screen, so **remove the icon and add it again** after an update of that setting. Settings > Data > This screen shows what the browser reports
+-   **Hold the camera button** to choose what the pictures are for: **new clothing**, the **outfit of the day** (logged at once, add its pieces afterwards) or a **scan in a shop**. The mode can also be switched in the camera
+-   **iPhone home screen app**: the status bar is translucent (`black-translucent`), so the app fills the whole screen, under the status bar and down to the edge, and keeps its content clear of the notch and the home bar with safe-area padding. This is read when the app is added to the home screen, so **remove the icon, add it again and fully close and reopen it** after an update. Settings > Data > This screen shows what the browser reports
 -   **Camera permission**: Safari asks for the camera again for every launch of a home screen app and every reload of a page, unless the site is set to *Allow* (Safari > aA > Website Settings > Camera, or Settings > Apps > Safari > Camera). The app asks once per opening of the camera
 -   **Suggestions that explain themselves**: outfits are generated from the weather forecast, fashion style, trends, colour and style best practices and your own style, and sliders let you steer the algorithm
 -   **Digitalising is fast**: take a picture of a piece and a CLIP model **running in the browser** suggests the type, colour, material, pattern, fit, season and style (as tags), and the database of all your clothing builds itself. The heavy work stays on the device (about 150 MB model, downloaded once and cached by the browser), the server only stores them
@@ -77,9 +77,11 @@ Everything works without any key. The one thing that calls a paid service (Googl
 -   [x] **Vault** instead of delete: pieces in storage leave the wardrobe and suggestions, keep their history, and can be taken out again; deleting a piece removes it from outfits and the log
 -   [x] **Select** several pieces to mark them washed, put them in the laundry or the vault, or take them out of it
 -   [x] **Laundry** under More: every piece in a not-clean state, split into loads (whites, lights, colours, darks, denim, delicates, hand wash) with a programme and tips. A suggestion, the care label decides
--   [x] **Type picker** with search, group filters, small icons and recent types; brand, material and tag **autocomplete** from what you already own (typed once, reused, written the same way); an **x** on every field to reset it
+-   [x] **Type picker** with search, group filters, small icons and recent types, also used to **filter** the wardrobe; brand, material and **tag** autocomplete from what you already own (typed once, reused, written the same way); tags are **boxes** of their own; an **x** on every field to reset it
 -   [x] **Settings > Data > Tags, brands and materials**: tables of their own (what a piece has is added automatically); add one, rename it on every piece at once (the name of another merges them) or delete it from every piece. About 50 usual materials (fabrics, fibres, metals, stones) with "Add the usual materials", each with an icon you can change, shown in the material suggestions
 -   [x] Pictures are files: a small thumbnail for the lists, the full picture loaded only when needed
+-   [x] **Picture gallery**: tap the picture of a piece to swipe through all of its pictures full screen, **make one the main picture** (its thumbnail follows) or remove a picture
+-   [x] **Crop**: a button per picture cuts the piece out of its background with **OpenCV (GrabCut) in the browser**, in a worker so the page stays usable (about 10 MB, loaded on the first crop). You see before and after, and nothing is saved until you press **Use this**. The parameters (background white, transparent or kept, rounds, border, specks, soft edge, air around the piece, working size) unfold under **Parameters** and can be **saved as the default** for all crops. It is in the gallery, the piece editor and the log photo
 
 ### 2. Outfits and dressing
 
@@ -90,15 +92,15 @@ Everything works without any key. The one thing that calls a paid service (Googl
 
 ### 3. Statistics
 
--   [x] **Wear statistics**: most and least worn pieces, wears per type, cost per wear once a price is known, outfits by use
+-   [x] **Wear statistics**: most and least worn pieces, wears per type, cost per wear once a price is known (prices in €), outfits by use
 
 ### 4. Faster digitalization
 
--   [x] **Quick add**: the types used last are offered first
--   [x] **Instant camera** in the dock: live preview, cycling through all cameras (4:3, the whole sensor), shutter, instant save, instant CLIP analysis (type, colour, material, pattern, fit, season, style) filling the piece without overwriting what you typed
--   [x] **Hold the camera button**: new clothing, pieces, outfit of the day, scan in a shop
--   [x] **New clothing** (camera mode) is the enrich mode: the first picture creates the piece, every further picture is attached to it (`ClothingPhoto`), and CLIP merges what it sees: the piece embedding becomes the average, tags are merged, and name, size, material, colour and notes are filled where empty. **Next clothing** starts a new one; **More pictures** in the editor adds to an existing piece
--   [x] **Pieces** (camera mode): every picture is a new piece, for digitalizing a pile quickly
+-   [x] **Quick add**: the three types used last are offered first, in the editor, the filter and the camera
+-   [x] **Instant camera** in the dock: live preview, the selected camera shown at the top (tap to go through the cameras of that side, the switch button toggles front and back, and the last one used on each side is kept), shutter, instant save, instant CLIP analysis (type, colour, material, pattern, fit, season, style) filling the piece without overwriting what you typed
+-   [x] **Hold the camera button**: new clothing, outfit of the day, scan in a shop
+-   [x] **New clothing** (one camera mode): every picture makes a new piece, so digitalizing is a tap per piece. **Hold the shutter** to take the picture and keep taking pictures of that piece (`ClothingPhoto`): CLIP merges what it sees (the embedding becomes the average, tags are merged, and name, size, material, colour and notes are filled where empty). **Next clothing** goes back to one piece per tap; **More pictures** in the editor adds to an existing piece
+-   [x] **Type preset** in the camera: choose a type (or one of the last three) and every new piece gets it, for taking a series of bracelets in a row
 -   [x] CLIP autofills the **name** ("Dark grey striped t-shirt"), type, colour, notes and, when a size label is in the picture, the **size**
 -   [x] **Sizes** are a dropdown from XS to XXL; Settings > Wardrobe can add XXXS, XXS and 3XL to 5XL
 -   [x] **CLIP in the browser** (transformers.js, wasm) suggests the type and finds **similar pieces**; the colour is read from the picture

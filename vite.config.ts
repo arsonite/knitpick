@@ -25,6 +25,18 @@ const steadyHmr = (): Plugin => ({
     },
 });
 
+/** opencv.js asks for fs, path and crypto, but only in node: the browser (and its worker) gets an empty module for them */
+const emptyNodeModules = (): Plugin => ({
+    name: 'knitpick-empty-node-modules',
+    enforce: 'pre',
+    resolveId(id, importer) {
+        return /^(fs|path|crypto)$/.test(id) && importer?.includes('opencv-js') ? '\0knitpick-empty' : undefined;
+    },
+    load(id) {
+        return id === '\0knitpick-empty' ? 'export default {};' : undefined;
+    },
+});
+
 // Ports come from .env (see .env.template), the defaults match the app registry of homepie
 // (homepie/src/nginx/conf.d/00-homepie-apps.conf)
 export const getBaseViteConfig = (): UserConfig => {
@@ -55,8 +67,8 @@ export const getBaseViteConfig = (): UserConfig => {
                 },
             },
         },
-        // OpenCV runs in a worker; its pre-bundle gets an empty module for what opencv.js only asks for in node
-        worker: { format: 'es' },
+        // OpenCV runs in a worker; the pre-bundle of the dev server gets the same empty modules
+        worker: { format: 'es', plugins: () => [emptyNodeModules()] },
         optimizeDeps: {
             esbuildOptions: {
                 plugins: [

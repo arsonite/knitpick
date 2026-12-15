@@ -126,16 +126,3 @@ body {
     color: var(--text-primary);
     font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
 }
-
-// A home screen app on iOS: 100% and 100dvh stop short of the home indicator and leave a strip, 100vh is the whole screen
-@media (display-mode: standalone), (display-mode: fullscreen) {
-    html,
-    body,
-    #root {
-        height: 100vh;
-    }
-
-    body {
-        inset: 0 auto auto 0;
-    }
-}

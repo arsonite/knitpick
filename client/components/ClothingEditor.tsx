@@ -194,7 +194,6 @@ export const ClothingEditor = ({ clothing, data, onChange, onClose, settings }: 
             data.clothes.patch(draft.id, { image: photo.image, thumbnail: photo.thumbnail });
         }
         data.clothingPhotos.patch(photo.id, old);
-        setViewing(0);
         data.success('New main picture');
     };
 

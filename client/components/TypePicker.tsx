@@ -63,6 +63,16 @@ export const TypeSheet = ({ any, categories, onAdd, onChange, onClose, recent = 
         <Sheet full title={title} onClose={onClose}>
             <div className='form picker__sheet'>
                 <Input aria-label='Search types' placeholder='Search, e.g. hoodie' value={query} onChange={(event) => setQuery(event.target.value)} />
+                <div className='chips'>
+                    {any && (
+                        <button type='button' className={`chip picker__none ${value === '' ? 'chip--on' : ''}`} onClick={() => onChange('')}>
+                            {any}
+                        </button>
+                    )}
+                    <button type='button' className={`chip picker__none ${any && value === NO_TYPE ? 'chip--on' : ''}`} onClick={() => onChange(any ? NO_TYPE : '')}>
+                        No type
+                    </button>
+                </div>
                 <div className='chips picker__groups'>
                     <button type='button' className={`chip ${group === '' ? 'chip--on' : ''}`} onClick={() => setGroup('')}>
                         All
@@ -84,22 +94,12 @@ export const TypeSheet = ({ any, categories, onAdd, onChange, onClose, recent = 
                     {shown.map(tile)}
                     {query.trim() && !exists && onAdd && (
                         <button type='button' className='typetile typetile--add' onClick={add}>
-                            <span className='typetile__icon'>＋</span>
+                            <span className='typetile__icon'>+</span>
                             <span>Add “{query.trim()}”</span>
                         </button>
                     )}
                 </div>
                 {shown.length === 0 && !onAdd && <p className='muted'>No type matches.</p>}
-                <div className='chips'>
-                    {any && (
-                        <button type='button' className={`chip picker__none ${value === '' ? 'chip--on' : ''}`} onClick={() => onChange('')}>
-                            {any}
-                        </button>
-                    )}
-                    <button type='button' className={`chip picker__none ${any && value === NO_TYPE ? 'chip--on' : ''}`} onClick={() => onChange(any ? NO_TYPE : '')}>
-                        No type
-                    </button>
-                </div>
             </div>
         </Sheet>
     );

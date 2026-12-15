@@ -442,7 +442,7 @@ export const CameraSheet = ({ data, enrich, mode: chosen = 'clothing', onChoose,
                             </button>
                         ))}
                         <button type='button' className='camera__type' aria-label='Choose a type' onClick={() => setChoosingType(true)}>
-                            ＋ Type
+                            + Type
                         </button>
                     </div>
                 )}

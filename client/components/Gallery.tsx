@@ -111,7 +111,14 @@ export const Gallery = ({ locked, name, onClose, onCrop, onMakeMain, onRemove, p
 
             {!locked && (
                 <footer className='gallery__bar'>
-                    <Button disabled={picture.id === ''} icon={<Icon name='image' />} onClick={() => onMakeMain(picture)}>
+                    <Button
+                        disabled={picture.id === ''}
+                        icon={<Icon name='image' />}
+                        onClick={() => {
+                            onMakeMain(picture);
+                            go(0);
+                        }}
+                    >
                         {picture.id === '' ? 'Main picture' : 'Make main'}
                     </Button>
                     <Button icon={<Icon name='scan' />} onClick={() => onCrop(picture)}>
