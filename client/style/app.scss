@@ -1,0 +1,382 @@
+/**
+ * @license
+ * Copyright (C) 2024-2026 Burak Günaydin
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+.app {
+    display: flex;
+    height: 100%;
+    width: 100%;
+
+    // A collapsed sidebar on a desktop has a place of its own, only a phone lets the page run under the rail
+    &--rail:not(&--mobile) .tea-sidebar--collapsed {
+        width: var(--tea-sidebar-collapsed-width, 44px);
+    }
+
+    > main {
+        overflow-x: hidden;
+        overflow-y: auto;
+
+        flex: 1;
+
+        min-width: 0;
+        padding: 24px 28px 48px;
+    }
+
+    &--mobile > main {
+        padding: calc(16px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(54px + env(safe-area-inset-left));
+
+        .trainbar {
+            top: -16px;
+        }
+    }
+
+    // No rail: the page has the whole width, the sidebar is a sheet that a swipe from the left edge brings in
+    &--hidden {
+        .tea-rail,
+        .tea-rail-background {
+            display: none;
+        }
+
+        > main {
+            padding-left: calc(20px + env(safe-area-inset-left));
+        }
+    }
+}
+
+h1,
+h2 {
+    margin: 0;
+    font-weight: 600;
+}
+
+h1 {
+    font-size: 22px;
+}
+
+h2 {
+    margin: 22px 0 10px;
+    font-size: 16px;
+}
+
+p {
+    margin: 4px 0 0;
+}
+
+.muted {
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.grow {
+    flex: 1;
+}
+
+.icon {
+    flex-shrink: 0;
+    vertical-align: -0.125em;
+}
+
+// An icon only button of teatype fills its svg, which turns the stroked icons into blobs
+.tea-button.size-icon-only svg.icon {
+    fill: none;
+}
+
+// Back to the week: as tall as its text, the arrow is not bigger than the word
+.back {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 2px;
+
+    padding: 6px 12px 6px 6px;
+
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1;
+
+    .icon {
+        width: 16px;
+        height: 16px;
+    }
+
+    &:hover {
+        border-color: var(--border-strong);
+        color: var(--text-primary);
+    }
+}
+
+.link {
+    padding: 4px 0;
+
+    background: none;
+    border: none;
+    color: var(--accent);
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+
+    &:hover:not(:disabled) {
+        color: var(--accent-hover);
+    }
+
+    &:disabled {
+        color: var(--text-tertiary);
+        cursor: default;
+    }
+}
+
+.empty {
+    padding: 48px 16px;
+
+    color: var(--text-secondary);
+    text-align: center;
+
+    h2 {
+        color: var(--text-primary);
+    }
+
+    &__actions {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin-top: 16px;
+    }
+}
+
+.nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px;
+
+    &__item {
+        padding: 10px 12px;
+
+        background: none;
+        border: none;
+        border-radius: var(--radius-md);
+        color: var(--text-secondary);
+        cursor: pointer;
+        font: inherit;
+        text-align: left;
+
+        &:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        &--on {
+            background: var(--accent-glow);
+            color: var(--accent);
+        }
+    }
+}
+
+// Small square buttons: the controls of a set, of a day and of a line
+.mini {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+    height: 30px;
+    min-width: 30px;
+
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+
+    &:hover:not(:disabled) {
+        border-color: var(--border-strong);
+        color: var(--text-primary);
+    }
+
+    &:disabled {
+        opacity: 0.35;
+        cursor: default;
+    }
+
+    &--on {
+        border-color: var(--warning);
+        color: var(--warning);
+    }
+
+    &--wide {
+        min-width: 64px;
+        padding: 0 8px;
+
+        font-variant-numeric: tabular-nums;
+    }
+
+    &--run {
+        background: var(--warning);
+        border-color: var(--warning);
+        color: #000;
+        font-weight: 600;
+    }
+
+    &--ok {
+        background: var(--accent-glow);
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+}
+
+.badge {
+    align-self: flex-start;
+
+    padding: 2px 8px;
+
+    background: var(--bg-tertiary);
+    border-radius: 99px;
+    color: var(--text-secondary);
+    font-size: 11px;
+
+    &--done {
+        background: var(--accent-glow);
+        color: var(--accent);
+    }
+
+    &--skipped {
+        color: var(--warning);
+    }
+}
+
+.thumb {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+
+    flex-shrink: 0;
+    height: 44px;
+    width: 44px;
+
+    background: var(--bg-tertiary);
+    border-radius: var(--radius-md);
+    color: var(--text-tertiary);
+    font-size: 13px;
+    font-weight: 600;
+
+    img {
+        height: 100%;
+        width: 100%;
+        object-fit: cover;
+    }
+
+    &--large {
+        height: 96px;
+        width: 96px;
+    }
+}
+
+.search {
+    min-width: 0;
+    padding: 8px 12px;
+
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    font: inherit;
+}
+
+.accent-picker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    input[type='color'] {
+        width: 40px;
+        height: 32px;
+        padding: 2px;
+
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+    }
+}
+
+// A finger: larger targets, and 16px in the fields, because iOS Safari zooms into a field with a smaller text, however the viewport is set
+@media (pointer: coarse) {
+    .app {
+        input,
+        select,
+        textarea {
+            font-size: 16px !important;
+        }
+
+        .mini {
+            height: 40px;
+            min-width: 40px;
+        }
+
+        .set input {
+            height: 40px;
+        }
+
+        .chip,
+        .list__toggle {
+            min-height: 38px;
+        }
+    }
+}
+
+@media (max-width: 600px) {
+    h1 {
+        font-size: 20px;
+    }
+
+    .page__head {
+        gap: 8px;
+
+        h1 {
+            flex: 1 1 100%;
+        }
+
+        .search {
+            flex: 1 1 100%;
+            max-width: none;
+        }
+
+        .tea-input-group {
+            flex: 1 1 120px;
+        }
+    }
+
+    .cards {
+        gap: 10px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .card {
+        padding: 12px 8px;
+    }
+
+    .modal-actions {
+        flex-wrap: wrap;
+    }
+}

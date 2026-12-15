@@ -22,7 +22,8 @@ import ReactDOM from 'react-dom/client';
 import { KnitpickApp } from './client/KnitpickApp';
 
 // Utility
-import { fillScreen, lockGestures, pinViewport } from '@teatype/toolkit/gestures';
+import { loadIdentity } from '@teatype/sync';
+import { lockGestures, pinViewport } from '@teatype/toolkit/gestures';
 
 // Style
 import '@teatype/style/globstyle.scss';
@@ -33,14 +34,15 @@ import '@/style/index.scss';
 lockGestures();
 // Safari shifts the page up after the keyboard, which hides the top and leaves a white strip at the bottom
 pinViewport();
-// With the page under the status bar, the body is as high as the screen
-fillScreen();
 
-ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
-    <React.StrictMode>
-        <KnitpickApp />
-    </React.StrictMode>,
-);
+// The local copy of the data belongs to the logged in user, so who that is must be known before anything reads it
+void loadIdentity().then(() => {
+    ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
+        <React.StrictMode>
+            <KnitpickApp />
+        </React.StrictMode>,
+    );
+});
 
 // Lets the browser start the app without a connection, only in a build: a dev server is not meant to be cached
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

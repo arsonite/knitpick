@@ -1,0 +1,138 @@
+/**
+ * @license
+ * Copyright (C) 2024-2026 Burak Günaydin
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+:root {
+    --accent: #bf5af2;
+    --accent-glow: rgba(191, 90, 242, 0.25);
+    --accent-hover: #d07cf7;
+    --bg-gradient: linear-gradient(135deg, #0a0a0b 0%, #141416 25%, #1a1a1d 50%, #141416 75%, #0a0a0b 100%);
+    --bg-hover: #2a2a30;
+    --bg-primary: #0a0a0b;
+    --bg-secondary: rgba(20, 20, 22, 0.85);
+    --bg-tertiary: #1e1e22;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.15);
+    --danger: #ff453a;
+    --danger-hover: #ff6961;
+    --radius-lg: 14px;
+    --radius-md: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    --text-primary: #ffffff;
+    --text-secondary: #98989d;
+    --text-tertiary: #636366;
+    --warning: #ff9f0a;
+
+    // TeaType component variable mappings (for TeaSidebar, TeaModal, TeaToast, inputs)
+    --accent-soft: var(--accent-glow);
+    --error: var(--danger);
+    --error-hover: var(--danger-hover);
+    --surface-card: var(--bg-secondary);
+    --surface-elevated: var(--bg-tertiary);
+    --text-muted: var(--text-secondary);
+}
+
+// Set on the body, so what is portaled there (modals, toasts) gets it as well
+body.light-mode {
+    --bg-gradient: linear-gradient(135deg, #f5f5f7 0%, #ffffff 25%, #fafafa 50%, #ffffff 75%, #f5f5f7 100%);
+    --bg-hover: #d1d1d6;
+    --bg-primary: #f5f5f7;
+    --bg-secondary: rgba(255, 255, 255, 0.95);
+    --bg-tertiary: #e8e8ed;
+    --border: rgba(0, 0, 0, 0.08);
+    --border-strong: rgba(0, 0, 0, 0.15);
+    --danger: #ff3b30;
+    --danger-hover: #cc2f26;
+    --shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    --text-primary: #1d1d1f;
+    --text-secondary: #6e6e73;
+    --text-tertiary: #8e8e93;
+    --bg-glass: rgba(255, 255, 255, 0.8);
+    --glass-border: rgba(0, 0, 0, 0.1);
+    --glass-highlight: rgba(255, 255, 255, 0.5);
+
+    // The mappings are computed where they are declared (:root), so they are declared again for the light values
+    --accent-soft: var(--accent-glow);
+    --error: var(--danger);
+    --error-hover: var(--danger-hover);
+    --surface-card: var(--bg-secondary);
+    --surface-elevated: var(--bg-tertiary);
+    --text-muted: var(--text-secondary);
+
+    .tea-modal-overlay,
+    .tea-toast-container {
+        --surface-elevated: #fff;
+    }
+
+    .tea-modal-overlay {
+        background: rgba(0, 0, 0, 0.3);
+        color: var(--text-primary);
+    }
+
+    .tea-toast-container .tea-toast {
+        box-shadow:
+            0 8px 24px rgba(0, 0, 0, 0.12),
+            0 0 0 1px rgba(0, 0, 0, 0.06);
+    }
+}
+
+// A color under the gradient: iOS paints what the page does not cover (the safe areas) with it, a gradient alone counts as none (white)
+html,
+body {
+    background-color: var(--bg-primary);
+}
+
+// The gradient is on the page itself too, so it reaches under the status bar and the home indicator
+html {
+    background-image: var(--bg-gradient);
+    background-attachment: fixed;
+}
+
+html:has(body.light-mode),
+body.light-mode {
+    background-color: #f5f5f7;
+    background-image: none;
+}
+
+html,
+body,
+#root {
+    height: 100%;
+    width: 100%;
+    overscroll-behavior: none;
+}
+
+body {
+    // Fixed, so Safari has no document to scroll up
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+
+    background-image: var(--bg-gradient);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+}
+
+// iPhone home screen app (black-translucent + viewport-fit=cover): it launches one status bar too short, with
+// percentage and dvh heights too, and only grows to the whole screen for a root sized in vh (WebKit quirk)
+@media (display-mode: standalone), (display-mode: fullscreen) {
+    html,
+    body,
+    #root {
+        height: 100vh;
+    }
+}

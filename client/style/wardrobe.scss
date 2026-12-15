@@ -1,0 +1,665 @@
+/**
+ * @license
+ * Copyright (C) 2024-2026 Burak Günaydin
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+// Pictures that fill the width of what holds them
+.thumb--fill {
+    aspect-ratio: 1;
+    height: auto;
+    width: 100%;
+}
+
+.mosaic {
+    display: grid;
+    overflow: hidden;
+
+    aspect-ratio: 1;
+    gap: 2px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+
+    background: var(--bg-tertiary);
+    border-radius: var(--radius-md);
+
+    .thumb {
+        border-radius: 0;
+    }
+}
+
+.dot {
+    display: inline-block;
+    vertical-align: middle;
+
+    height: 10px;
+    margin-right: 4px;
+    width: 10px;
+
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.chip {
+    padding: 4px 10px;
+
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+
+    &--on {
+        background: var(--accent-glow);
+        border-color: var(--accent);
+        color: var(--text-primary);
+    }
+
+    &--static {
+        cursor: default;
+    }
+}
+
+.block {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    margin-bottom: 16px;
+    padding: 14px;
+
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+
+    h2 {
+        font-size: 15px;
+        margin: 0;
+    }
+
+    &__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+}
+
+.error {
+    color: var(--danger);
+}
+
+.links {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    margin: 0;
+    padding-left: 18px;
+
+    a {
+        color: var(--accent);
+        overflow-wrap: anywhere;
+    }
+}
+
+.link {
+    padding: 0;
+
+    background: none;
+    border: 0;
+    color: var(--accent);
+    cursor: pointer;
+    font: inherit;
+}
+
+// Wardrobe, outfits
+.cards--pieces {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+
+.cards--outfits {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+}
+
+.cards--small {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+
+.card--piece {
+    justify-content: flex-start;
+    padding: 8px;
+
+    .thumb {
+        border-radius: var(--radius-md);
+    }
+}
+
+.card__name {
+    max-width: 100%;
+    overflow: hidden;
+
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.card--outfit {
+    cursor: default;
+    justify-content: flex-start;
+    padding: 8px;
+    width: 100%;
+}
+
+.card--static {
+    cursor: default;
+    padding: 8px;
+}
+
+.card__open {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    gap: 8px;
+
+    padding: 0;
+    width: 100%;
+
+    background: none;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+}
+
+.card__actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+
+    width: 100%;
+}
+
+// Outfit builder
+.builder {
+    display: grid;
+    align-items: start;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+    &__layers,
+    &__tray {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    &__tray {
+        position: sticky;
+        top: 0;
+    }
+}
+
+.layer {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    padding: 8px 10px;
+
+    background: var(--bg-secondary);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-md);
+
+    &--over {
+        background: var(--accent-glow);
+        border-color: var(--accent);
+    }
+
+    &__label {
+        color: var(--text-secondary);
+        font-size: 12px;
+    }
+
+    &__pieces {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    &__piece {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+
+        padding: 3px 8px 3px 3px;
+
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        color: var(--text-primary);
+        cursor: pointer;
+        font: inherit;
+        font-size: 13px;
+
+        .thumb {
+            height: 32px;
+            width: 32px;
+        }
+    }
+
+    &__empty {
+        font-size: 12px;
+    }
+}
+
+.tray {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+    max-height: 60vh;
+    overflow-y: auto;
+
+    &__piece {
+        position: relative;
+
+        &--in {
+            opacity: 0.45;
+        }
+    }
+
+    &__tap {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+
+        padding: 4px;
+        width: 100%;
+
+        background: var(--bg-secondary);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        color: var(--text-primary);
+        cursor: pointer;
+        font: inherit;
+        font-size: 11px;
+        text-align: center;
+
+        span:last-child {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+
+    &__grip {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+
+        padding: 2px 5px;
+
+        background: var(--bg-primary);
+        border-radius: var(--radius-sm);
+        color: var(--text-secondary);
+        cursor: grab;
+        line-height: 1;
+    }
+}
+
+.ghost {
+    position: fixed;
+    z-index: 100;
+
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+
+    opacity: 0.9;
+}
+
+// A piece shown small with its name, picked by a tap
+.pick {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+
+    &--small {
+        grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    }
+
+    &__piece {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+
+        padding: 4px;
+
+        background: var(--bg-tertiary);
+        border: 2px solid transparent;
+        border-radius: var(--radius-md);
+        color: var(--text-primary);
+        cursor: pointer;
+        font: inherit;
+        font-size: 11px;
+        text-align: center;
+
+        span:last-child {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        &--on {
+            border-color: var(--accent);
+        }
+    }
+}
+
+// Log
+.day {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    margin-bottom: 16px;
+
+    &__title {
+        color: var(--text-secondary);
+        font-size: 13px;
+        font-weight: 600;
+        margin: 0;
+    }
+}
+
+.entry {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+
+    &__head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+
+        padding: 10px 12px;
+        width: 100%;
+
+        background: none;
+        border: 0;
+        color: var(--text-primary);
+        cursor: pointer;
+        font: inherit;
+        text-align: left;
+    }
+
+    &__strip {
+        display: flex;
+        gap: 4px;
+
+        .thumb {
+            height: 36px;
+            width: 36px;
+        }
+    }
+
+    &__text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    &__body {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+
+        padding: 0 12px 12px;
+
+        ul {
+            margin: 0;
+            padding-left: 18px;
+        }
+    }
+
+    &__photo {
+        border-radius: var(--radius-md);
+        max-height: 280px;
+        max-width: 100%;
+        object-fit: contain;
+    }
+}
+
+// Statistics
+.summary {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+
+    margin-bottom: 16px;
+
+    > div {
+        display: flex;
+        flex-direction: column;
+
+        padding: 12px;
+
+        background: var(--bg-secondary);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+
+        strong {
+            font-size: 22px;
+        }
+    }
+}
+
+.bars {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    &__row {
+        display: grid;
+        align-items: center;
+        gap: 8px;
+        grid-template-columns: minmax(70px, 28%) minmax(0, 1fr) auto;
+        font-size: 13px;
+    }
+
+    &__label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__track {
+        height: 8px;
+
+        background: var(--bg-tertiary);
+        border-radius: 99px;
+        overflow: hidden;
+    }
+
+    &__fill {
+        display: block;
+
+        height: 100%;
+
+        background: var(--accent);
+        border-radius: 99px;
+    }
+
+    &__value {
+        color: var(--text-secondary);
+        font-size: 12px;
+        text-align: right;
+        white-space: nowrap;
+    }
+}
+
+// Today
+.weather {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    margin-bottom: 14px;
+    padding: 12px 14px;
+
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+
+    &__now {
+        font-size: 28px;
+    }
+}
+
+.suggestions {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+
+    margin-bottom: 16px;
+}
+
+.suggestion {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    padding: 12px;
+
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+
+    &__head,
+    &__actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    &__pieces {
+        display: grid;
+        gap: 6px;
+        grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    }
+
+    &__piece {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+
+        font-size: 11px;
+        text-align: center;
+
+        span:last-child {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+}
+
+// Scan
+.scan {
+    &__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+
+        margin: 12px 0;
+    }
+
+    &__result {
+        align-items: flex-start;
+        flex-direction: row;
+        gap: 14px;
+
+        > div {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 0;
+        }
+    }
+
+    &__pair {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+}
+
+// Settings parts
+.setting-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    width: 100%;
+
+    h3 {
+        font-size: 13px;
+        margin: 8px 0 0;
+    }
+}
+
+.setting-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+
+    > :first-child {
+        flex: 1 1 140px;
+        min-width: 0;
+    }
+}
+
+@media (max-width: 760px) {
+    .builder {
+        grid-template-columns: minmax(0, 1fr);
+
+        &__tray {
+            position: static;
+        }
+    }
+
+    .tray {
+        max-height: none;
+    }
+
+    .cards--pieces,
+    .cards--outfits {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .scan__result {
+        flex-direction: column;
+    }
+}

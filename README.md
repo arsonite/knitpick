@@ -46,7 +46,7 @@
 
 ## About
 
-> **Status: planning.** Nothing below is built yet, the [roadmap](#roadmap) is the plan. The project is set up (Vite, React, PWA shell, ports, environment), the app itself (`client/`, `server/`) is still to come.
+> **Status: built, except the ChatGPT integration** (deferred, see the [roadmap](#roadmap)). Tested in desktop Chromium against a real HSDB server; not yet on an iPhone.
 
 knitpick is a phone-first wardrobe app. You keep what you own, dress yourself by dragging clothing into an outfit, and let the app suggest what to wear today. It follows the same architecture as [tickfit](https://github.com/arsonite/tickfit): an offline-first PWA (IndexedDB on the device, `@teatype/sync` to the server), a Python HSDB server for the data and [homepie](https://github.com/arsonite/homepie) in front of it.
 
@@ -54,7 +54,7 @@ knitpick is a phone-first wardrobe app. You keep what you own, dress yourself by
 -   **Outfits are slots, not text**: an outfit has slots (head, top, outerwear, bottom, socks, shoes, accessories) and each slot holds a piece of clothing, so a change to a piece shows in every outfit that uses it
 -   **Dress by touch**: drag clothing from the wardrobe onto a silhouette to build or try an outfit, and take a picture of what you wear to file it under one of your outfits
 -   **Suggestions that explain themselves**: outfits are generated from the weather forecast, fashion style, trends, colour and style best practices and your own style, and sliders let you steer the algorithm
--   **Digitalising is fast**: take a picture of a piece, similar ones are looked up to suggest the tags (or a CLIP model does it) and the database of all your clothing builds itself
+-   **Digitalising is fast**: take a picture of a piece and a CLIP model **running in the browser** suggests the type, the colour is read from the picture, and the database of all your clothing builds itself. The heavy work stays on the device (about 150 MB model, downloaded once and cached by the browser), the server only stores them
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -62,44 +62,44 @@ knitpick is a phone-first wardrobe app. You keep what you own, dress yourself by
 
 ## Roadmap
 
-The phases are ordered by what depends on what: each one is usable on its own, the ones that call an external service come last so the app works without any key.
+Everything works without any key. The one thing that calls a paid service (Google Vision) is optional.
 
 ### 1. Wardrobe
 
--   [ ] Wardrobe with **categories**, a **grid view** and a **list view**
--   [ ] Clothing with its own data: **name, brand, colour, material** and a **worn state** that is described by yourself and counted
--   [ ] Categories: jackets, sweaters, t-shirts, generic top, generic bottom, joggers, pants, jeans, shoes, socks, underwear, accessories (rings, necklaces etc.), contact lenses, beanies, gloves
--   [ ] Archive instead of delete, so outfits and statistics keep what they used
+-   [x] Wardrobe as a **picture grid** with search and filters by type and state
+-   [x] Clothing with its own data: **name, brand, colour, material** and a **worn state** that is described by yourself and counted
+-   [x] Types and care states are edited in Settings, with "Add the usual types" (jackets, sweaters, t-shirts, jeans, shoes, socks, accessories ...)
+-   [x] Archive instead of delete, so outfits and statistics keep what they used; deleting a piece removes it from outfits and the log
+-   [x] Pictures are files: a small thumbnail for the lists, the full picture loaded only when needed
 
 ### 2. Outfits and dressing
 
--   [ ] Outfits that include **slotted clothing**
--   [ ] **Dress myself with drag and drop** (works by touch too)
--   [ ] **Wear log**: what was worn on which day, which feeds the worn state and the statistics
--   [ ] **Take a picture of an outfit** and categorize it into the existing outfits
+-   [x] Outfits that include **slotted clothing**
+-   [x] **Build an outfit** by dragging, or by tapping, pieces into layers
+-   [x] **Wear log**: what was worn on which day, with an optional photo, which feeds the worn state and the statistics
+-   [ ] **Take a picture of an outfit** and file it under the closest existing outfit (outfits have no photo UI yet)
 
 ### 3. Statistics
 
--   [ ] **Wear statistics**: most and least worn pieces, wears per category, cost per wear once a price is known, outfits by use
+-   [x] **Wear statistics**: most and least worn pieces, wears per type, cost per wear once a price is known, outfits by use
 
 ### 4. Faster digitalization
 
--   [ ] **Quick add**: the clothing types added last (the last three) are offered first, to add the next piece faster
--   [ ] Take a picture of a piece and **check similar ones** to get suggested tags, or use a **CLIP model**, and create the database of all my clothing from it
+-   [x] **Quick add**: the types used last are offered first
+-   [x] **CLIP in the browser** (transformers.js, wasm) suggests the type and finds **similar pieces**; the colour is read from the picture
+-   [x] **Scan**: take a picture of anything and see which pieces of yours look most like it and what goes with it
 
 ### 5. Integrations
 
--   [ ] **Google reverse image search** to find the product page, brand and material of a picture
--   [ ] **ChatGPT API** calls, for clothing recognition and for the suggestion texts
--   [ ] Every integration is optional and off without its key (see [Getting started](#getting-started)); the server makes the calls, a key never reaches the browser
+-   [x] **Google reverse image search** (Cloud Vision web detection) from Scan, to find the product page and brand
+-   [ ] **ChatGPT API** calls, for clothing recognition and for the suggestion texts. Deferred; Settings shows a placeholder
+-   [x] Keys are set in the app under Settings > Smart features, kept **as plain text** on the server per user, and never sent back to the browser (it only learns whether one is set)
 
 ### 6. Outfit suggestions
 
--   [ ] **Automatic outfit generation** (German "Outfit-Vorschläge") that considers
-    -   **weather** from a weather API call
-    -   **fashion style, trends** and best practices for colour matching and style
-    -   **my own style**
--   [ ] **Sliders** to adjust the algorithm (e.g. weather against style, adventurous against safe)
+-   [x] **Today**: pieces that are clean and fit the **weather** (Open-Meteo, no key, place or location from Settings)
+-   [x] Matches by warmth, layer and **colour harmony**
+-   [ ] **Sliders** to steer the algorithm (e.g. weather against style, adventurous against safe)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -107,18 +107,21 @@ The phases are ordered by what depends on what: each one is usable on its own, t
 
 ## Data model
 
-First sketch of the HSDB models in `server/models`, to be adjusted while building phase 1 and 2:
+The HSDB models in `server/models`:
 
-| Model        | Holds                                                                                          |
-| ------------ | ---------------------------------------------------------------------------------------------- |
-| `Category`   | name, group (top, bottom, shoes, accessory ...), the slot its clothing goes into                |
-| `Clothing`   | name, brand, colour, material, `category`, `image` (`HSDBRawFile`), worn state, wear count, archived |
-| `WornState`  | the states you describe yourself (clean, worn once, in the laundry ...), with whether wearing counts |
-| `Outfit`     | name, one `Clothing` per slot, picture, archived                                                |
-| `WearLog`    | date, outfit and/or clothing, a picture of what was worn                                        |
-| `Settings`   | per device: light mode, accent colour, default view (grid or list), suggestion sliders          |
+| Model        | Holds                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------------- |
+| `Category`   | the type: name, group, layer (`slot`), warmth 0 to 5, position                                      |
+| `WornState`  | the care states you describe yourself (clean, worn once, in the laundry ...), and whether it is `clean` |
+| `Clothing`   | name, brand, colour, material, size, price, tags, notes, archived, `category`, `worn_state`, `image`, `thumbnail`, CLIP `embedding` |
+| `Outfit`     | name, notes, archived, `image`, `thumbnail`, `embedding`                                            |
+| `OutfitSlot` | one `Clothing` in one layer of an `Outfit`, with its position                                        |
+| `WearLog`    | date, notes, weather, `outfit`, `photo`                                                             |
+| `WearItem`   | one `Clothing` worn in a `WearLog`                                                                  |
 
-Pictures are files, not data, like in tickfit: an `HSDBRawFile(image_png, ...)` field, stored by hash, loaded from `/hsdb/rawfiles/...`.
+Settings are per device (IndexedDB), the keys per user (`credentials.json`).
+
+Pictures are files, not data, like in tickfit: `HSDBRawFile(image_jpeg, image_png, image_webp)` fields, stored by hash under `rawfiles/`, the row keeps only the path and the file is loaded from `/hsdb/rawfiles/...` when a view needs it (cached by the service worker, immutable).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -127,12 +130,12 @@ Pictures are files, not data, like in tickfit: an `HSDBRawFile(image_png, ...)` 
 ## Getting started
 
 ```sh
-cp .env.template .env
-pnpm install
-pnpm dev          # Vite on KNITPICK_CLIENT_PORT, needs client/KnitpickApp.tsx (phase 1)
+cp .env.template .env      # optional, the defaults work
+scripts/install            # once: venv, pnpm install, homepie credential routes
+scripts/start all          # server (8768) and client (8105); also: client | server | build
 ```
 
-The server and the `scripts/` of tickfit (`install`, `start all|server|client|build`) are taken over once the first model exists.
+The first start asks the browser to download the CLIP model (about 150 MB, from Hugging Face) when "Analyze pictures" is on; it is cached afterwards. It runs with wasm, WebGPU is not used yet.
 
 | Variable                  | Meaning                                                                                          |
 | ------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -141,13 +144,10 @@ The server and the `scripts/` of tickfit (`install`, `start all|server|client|bu
 | `KNITPICK_HOST`           | `127.0.0.1` only through homepie's nginx, `0.0.0.0` also directly, without login                 |
 | `KNITPICK_BASE_PATH`      | `/` standalone and on `knitpick.homepie.net`, a path like `/knitpick/` only to serve it below one |
 | `KNITPICK_DATA_PATH`      | Where the HSDB data lives, empty for the default                                                 |
-| `KNITPICK_OPENAI_API_KEY` | ChatGPT API (phases 4 to 6), empty = off                                                         |
-| `KNITPICK_WEATHER_API_KEY`| Weather forecast for the suggestions (phase 6), empty = off                                      |
-| `KNITPICK_GOOGLE_API_KEY` | Google reverse image search (phase 5), empty = off                                               |
 
-`.env` is git-ignored, the keys only go there.
+API keys are not in `.env`: set them in the app under Settings > Smart features. They are stored as **plain text** in `<data path>/hsdb/knitpick/credentials.json` (mode 600), per user, which is fine for a home server but should be encrypted before this is shared.
 
-To publish it behind homepie, add `knitpick 127.0.0.1:8105;` to the app registry in `homepie/nginx/conf.d/00-homepie-apps.conf` (and its `dist` and HSDB port `8768` to the other two maps), then `deploy nginx`.
+Behind homepie the app is registered (tile in the Hub, `knitpick.homepie.net` in `nginx/conf.d/00-homepie-apps.conf`), publish it with `scripts/build/deploy` of homepie. Every user has their own wardrobe: the HSDB server takes the user from the identity assertion that homepie's nginx forwards (requests without one get `401`, other users' rows and pictures answer `404`), the keys are stored per user, and the device keeps one IndexedDB, settings and picture cache per user id. A user who registers on the login screen starts with an empty wardrobe (the usual types are seeded on first start).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
