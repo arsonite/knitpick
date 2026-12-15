@@ -154,7 +154,7 @@ export const Dock = ({ current, onCamera, onGo, sync }: iDockProps) => {
                             onCamera();
                         }}
                     >
-                        <Icon name='aperture' size={32} />
+                        <Icon name='camera' size={28} />
                     </button>
                     {MAIN.right.map(button)}
                     <button
