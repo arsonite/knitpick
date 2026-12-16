@@ -1296,6 +1296,34 @@ body.light-mode {
         backdrop-filter: blur(14px);
     }
 
+    &__modebar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__more {
+        display: grid;
+        place-items: center;
+
+        height: 40px;
+        width: 40px;
+
+        background: rgba(0, 0, 0, 0.5);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 99px;
+        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(14px);
+        color: #fff;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+
+        &.is-on {
+            background: #fff;
+            color: #000;
+        }
+    }
+
     // The type new pieces get: the last ones used are one tap away
     &__types {
         display: flex;
@@ -1338,6 +1366,7 @@ body.light-mode {
             background: transparent;
             border-color: transparent;
             color: rgba(255, 255, 255, 0.8);
+            padding: 0 2px;
             pointer-events: none;
         }
     }

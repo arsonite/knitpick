@@ -46,10 +46,10 @@ const MAIN: { left: iItem[]; right: iItem[] } = {
 };
 
 const MORE: iItem[] = [
-    { icon: 'calendar', id: 'log', label: 'Log' },
-    { icon: 'stats', id: 'stats', label: 'Stats' },
     { icon: 'scan', id: 'scan', label: 'Scan' },
     { icon: 'wash', id: 'laundry', label: 'Laundry' },
+    { icon: 'calendar', id: 'log', label: 'Log' },
+    { icon: 'stats', id: 'stats', label: 'Stats' },
     { icon: 'settings', id: 'settings', label: 'Settings' },
 ];
 

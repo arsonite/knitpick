@@ -109,6 +109,8 @@ export const CameraSheet = ({ data, enrich, mode: chosen = 'clothing', onAssist,
     // The type new pieces get without being looked at, e.g. while bracelets are taken one after the other
     const [preset, setPreset] = useState('');
     const [choosingType, setChoosingType] = useState(false);
+    const [assistOpen, setAssistOpen] = useState(false);
+    const assistShown = settings.analyze && !!onAssist && !enrich && mode !== 'log';
     // What was written by the analysis itself: it may be replaced by a better one, what someone typed is never touched
     const written = useRef(new Map<string, { name?: string; notes?: string }>());
     const [flash, setFlash] = useState(0);
@@ -466,9 +468,9 @@ export const CameraSheet = ({ data, enrich, mode: chosen = 'clothing', onAssist,
                         </button>
                     </div>
                 )}
-                {settings.analyze && onAssist && !enrich && mode !== 'log' && (
+                {assistShown && assistOpen && (
                     <div className='camera__types' role='radiogroup' aria-label='Cut the piece out for CLIP with'>
-                        <span className='camera__type camera__type--label'>Crop for CLIP</span>
+                        <span className='camera__type camera__type--label'>Crop</span>
                         {ASSISTS.map((item) => (
                             <button
                                 key={item.value}
@@ -476,20 +478,35 @@ export const CameraSheet = ({ data, enrich, mode: chosen = 'clothing', onAssist,
                                 role='radio'
                                 aria-checked={item.value === settings.assist}
                                 className={`camera__type ${item.value === settings.assist ? 'is-on' : ''}`}
-                                onClick={() => onAssist(item.value)}
+                                onClick={() => onAssist?.(item.value)}
                             >
                                 {item.label}
                             </button>
                         ))}
                     </div>
                 )}
-                {modes.length > 0 && (
-                    <div className='camera__modes' role='radiogroup' aria-label='Take pictures for'>
-                        {modes.map((item) => (
-                            <button key={item} type='button' role='radio' aria-checked={item === mode} className={`camera__mode ${item === mode ? 'is-on' : ''}`} onClick={() => onMode?.(item)}>
-                                {MODE_LABEL[item]}
+                {(modes.length > 0 || assistShown) && (
+                    <div className='camera__modebar'>
+                        {modes.length > 0 && (
+                            <div className='camera__modes' role='radiogroup' aria-label='Take pictures for'>
+                                {modes.map((item) => (
+                                    <button key={item} type='button' role='radio' aria-checked={item === mode} className={`camera__mode ${item === mode ? 'is-on' : ''}`} onClick={() => onMode?.(item)}>
+                                        {MODE_LABEL[item]}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                        {assistShown && (
+                            <button
+                                type='button'
+                                className={`camera__more ${assistOpen ? 'is-on' : ''}`}
+                                aria-label='Crop for CLIP'
+                                aria-expanded={assistOpen}
+                                onClick={() => setAssistOpen((value) => !value)}
+                            >
+                                <Icon name='dots' size={20} />
                             </button>
-                        ))}
+                        )}
                     </div>
                 )}
             </div>

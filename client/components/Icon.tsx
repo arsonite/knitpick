@@ -26,6 +26,7 @@ const PATHS = {
     'chevron-right': <path d='M9 5l7 7-7 7' />,
     calendar: <path d='M4 6h16v14H4zM4 10h16M8 3v4M16 3v4' />,
     close: <path d='M6 6l12 12M18 6L6 18' />,
+    dots: <path d='M12 6h.01M12 12h.01M12 18h.01' strokeWidth={3.2} />,
     flip: <path d='M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5' />,
     hanger: <path d='M12 7.5a2.2 2.2 0 1 0-2.2-2.2M12 7.5v2.2L3.2 16a1.3 1.3 0 0 0 .8 2.3h16a1.3 1.3 0 0 0 .8-2.3L12 9.7' />,
     image: <path d='M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M9 9h.01' />,

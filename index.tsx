@@ -34,6 +34,8 @@ import '@/style/index.scss';
 lockGestures();
 // Safari shifts the page up after the keyboard, which hides the top and leaves a white strip at the bottom
 pinViewport();
+// The downloaded models are in the cache of the browser: asked to be kept, so a full phone does not clear them
+void navigator.storage?.persist?.();
 
 // The local copy of the data belongs to the logged in user, so who that is must be known before anything reads it
 void loadIdentity().then(() => {

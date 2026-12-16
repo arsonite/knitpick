@@ -75,7 +75,7 @@ interface iAssist {
     mode: tAssist;
 }
 
-const analyzePicture = async (image: string, categories: iCategory[], report?: (percent: number) => void, assist: iAssist = { mode: 'ai' }): Promise<iAnalysis> => {
+const analyzePicture = async (image: string, categories: iCategory[], report?: (percent: number) => void, assist: iAssist = { mode: 'fast' }): Promise<iAnalysis> => {
     const result: iAnalysis = { found: [], tags: [] };
     // The piece alone, so its backdrop is not mistaken for its color or its look
     const piece = await isolate(image, assist.mode, assist.crop, report).catch(() => null);

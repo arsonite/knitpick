@@ -70,7 +70,7 @@ export const Cropper = ({ onApply, onClose, onDefault, params: initial, source }
     const [params, setParams] = useState(initial);
     const [result, setResult] = useState<iCropResult | null>(null);
     const [preview, setPreview] = useState('');
-    const [state, setState] = useState<'failed' | 'loading' | 'working' | 'done'>('loading');
+    const [state, setState] = useState<'failed' | 'idle' | 'loading' | 'working' | 'done'>('loading');
     const [message, setMessage] = useState('');
     const [open, setOpen] = useState(false);
     const [saved, setSaved] = useState(false);
@@ -135,7 +135,9 @@ export const Cropper = ({ onApply, onClose, onDefault, params: initial, source }
                 if (initial.method === 'classic') {
                     void warmUpCrop();
                 }
-                void cut(initial);
+                // The piece is not cut at once: the parameters can be set first
+                setOpen(true);
+                setState('idle');
             });
         // Once, the parameters are cut again by hand
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -198,13 +200,14 @@ export const Cropper = ({ onApply, onClose, onDefault, params: initial, source }
                             </span>
                         )}
                         {state === 'failed' && <span className='crop__busy'>{message}</span>}
+                        {state === 'idle' && <span className='crop__busy'>Set the parameters, then cut the piece out</span>}
                         <figcaption>After{result ? ` · ${result.width}×${result.height}` : ''}</figcaption>
                     </figure>
                 </div>
 
                 <div className='crop__actions'>
-                    <Button icon={<Icon name='shuffle' />} disabled={busy} onClick={() => void cut(params, finished)}>
-                        {finished ? 'Apply' : 'Cut again'}
+                    <Button theme={state === 'idle' ? 'filled' : undefined} icon={<Icon name='shuffle' />} disabled={busy} onClick={() => void cut(params, finished)}>
+                        {finished ? 'Apply' : state === 'idle' ? 'Cut out' : 'Cut again'}
                     </Button>
                     <Button aria-expanded={open} icon={<Icon name={open ? 'chevron-down' : 'chevron-right'} />} onClick={() => setOpen((value) => !value)}>
                         Parameters

@@ -25,12 +25,13 @@ import type { iCropParams } from '@/tools/cropParams';
 import { fileUrl } from '@/tools/files';
 import { findPiece, shapeOf } from '@/tools/segment';
 
-/** What finds the piece before CLIP looks at it: a small model, OpenCV (GrabCut), or nothing (the whole picture) */
-type tAssist = 'ai' | 'off' | 'opencv';
+/** What finds the piece before CLIP looks at it: a small model (fast or precise), OpenCV (GrabCut), or nothing (the whole picture) */
+type tAssist = 'fast' | 'off' | 'opencv' | 'precise';
 
 const ASSISTS: { label: string; value: tAssist }[] = [
     { label: 'Off', value: 'off' },
-    { label: 'AI', value: 'ai' },
+    { label: 'AI fast', value: 'fast' },
+    { label: 'AI precise', value: 'precise' },
     { label: 'OpenCV', value: 'opencv' },
 ];
 
@@ -65,13 +66,13 @@ const find = async (picture: Blob, mode: tAssist, crop: iCropParams, report?: (p
         const { box, height, mask, width } = await findWork(picture, { ...crop, method: 'classic' });
         return { alpha: mask, box, height, width };
     }
-    const found = await findPiece(picture, 'fast', report);
+    const found = await findPiece(picture, mode === 'precise' ? 'precise' : 'fast', report);
     const shape = shapeOf(found, CUTOFF, FEATHER, true);
     return shape ? { alpha: shape.alpha, box: shape.box, height: found.height, width: found.width } : null;
 };
 
 /** null if no piece was found (or the model could not be loaded): the picture is then looked at as a whole */
-const isolate = async (image: string, mode: tAssist = 'ai', crop: iCropParams = DEFAULT_CROP, report?: (percent: number) => void): Promise<iPiece | null> => {
+const isolate = async (image: string, mode: tAssist = 'fast', crop: iCropParams = DEFAULT_CROP, report?: (percent: number) => void): Promise<iPiece | null> => {
     if (mode === 'off') {
         return null;
     }

@@ -294,7 +294,7 @@ export const SettingsView = ({ data, onApply, onChange, onClose, settings, toast
                         <Row label='Look at new pictures' description='Fills in the type, color, material, pattern, style, season and fit of a piece from its picture, and makes it findable by Scan.'>
                             <Switch checked={settings.analyze} onChange={(value) => onChange('analyze', value)} />
                         </Row>
-                        <Row label='Crop the piece first' description='What cuts the piece out of its background before CLIP and the color look at it, so a carpet or a wall is not taken for its color. The AI is small and fast, OpenCV (GrabCut) uses your crop settings. Off: the whole picture is looked at.'>
+                        <Row label='Crop the piece first' description='What cuts the piece out of its background before CLIP and the color look at it, so a carpet or a wall is not taken for its color. AI fast is small (about 5 MB), AI precise has cleaner edges (about 44 MB, non-commercial licence), OpenCV (GrabCut) uses your crop settings. Off: the whole picture is looked at.'>
                             <Segmented label='Crop for CLIP' value={settings.assist} options={ASSISTS} onChange={(value) => onChange('assist', value)} />
                         </Row>
                     </Group>
